@@ -73,12 +73,13 @@ const AgentDashboard = () => {
   };
 
   const uploadAuditFile = async (file) => {
+    setMsg('⏳ Uploading inspection photo...');
     try {
       const res = await operationsAPI.uploadFile(file);
       setAuditUpload((prev) => ({ ...prev, photoUrl: res.data.url }));
       setMsg('✅ Inspection photo uploaded! Click Save Inspection Photo to attach.');
-    } catch {
-      setMsg('❌ Photo upload failed');
+    } catch (err) {
+      setMsg('❌ ' + (err.response?.data?.message || err.message || 'Photo upload failed'));
     }
   };
 
@@ -153,12 +154,13 @@ const AgentDashboard = () => {
                     onChange={async (e) => {
                       const file = e.target.files[0];
                       if (!file) return;
+                      setMsg('⏳ Uploading verification photo...');
                       try {
                         const res = await operationsAPI.uploadFile(file);
                         setVerifyPhotos((prev) => ({ ...prev, [p.id]: res.data.url }));
                         setMsg('✅ Verification photo uploaded!');
-                      } catch {
-                        setMsg('❌ Photo upload failed');
+                      } catch (err) {
+                        setMsg('❌ ' + (err.response?.data?.message || err.message || 'Photo upload failed'));
                       }
                     }}
                     style={{ ...uiStyles.input, width: 200, marginBottom: 0 }}

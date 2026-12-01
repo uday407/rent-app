@@ -267,11 +267,12 @@ const TenantDashboard = () => {
   };
 
   const handleFileUpload = async (file, onUrl) => {
+    setMsg('⏳ Uploading photo...');
     try {
       const res = await operationsAPI.uploadFile(file);
       onUrl(res.data.url);
       setMsg('✅ Photo uploaded successfully!');
-    } catch (e) { setMsg('❌ Photo upload failed'); }
+    } catch (e) { setMsg('❌ ' + (e.response?.data?.message || e.message || 'Photo upload failed')); }
   };
 
   const submitAuditMedia = async (e) => {

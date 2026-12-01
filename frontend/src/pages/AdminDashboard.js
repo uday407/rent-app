@@ -73,12 +73,13 @@ const AdminDashboard = () => {
   };
 
   const handleAdminPhotoUpload = async (file) => {
+    setMsg('⏳ Uploading photo...');
     try {
       const res = await operationsAPI.uploadFile(file);
       setPhotoAddForm((prev) => ({ ...prev, photoUrl: res.data.url }));
       setMsg('✅ Photo uploaded! Click Add Photo to attach it.');
-    } catch {
-      setMsg('❌ Photo upload failed');
+    } catch (err) {
+      setMsg('❌ ' + (err.response?.data?.message || err.message || 'Photo upload failed'));
     }
   };
 

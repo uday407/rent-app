@@ -133,7 +133,7 @@ public class OperationsService {
     // ─── AUDIT MEDIA & FILE UPLOAD ────────────────────────────
 
     private static final java.util.Set<String> ALLOWED_UPLOAD_EXTENSIONS = java.util.Set.of(
-            ".jpg", ".jpeg", ".png", ".webp", ".gif", ".pdf"
+            ".jpg", ".jpeg", ".png", ".webp", ".gif", ".jfif", ".heic", ".heif", ".avif", ".bmp", ".pdf"
     );
 
     public String storeUploadedFile(MultipartFile file) throws IOException {
@@ -143,14 +143,17 @@ public class OperationsService {
         String original = file.getOriginalFilename() != null ? file.getOriginalFilename() : "photo.jpg";
         String ext = original.contains(".") ? original.substring(original.lastIndexOf(".")).toLowerCase() : ".jpg";
         if (!ALLOWED_UPLOAD_EXTENSIONS.contains(ext)) {
-            throw new BadRequestException("Unsupported file type. Allowed: JPG, PNG, WEBP, GIF, PDF");
+            throw new BadRequestException("Unsupported file type (" + ext + "). Allowed: JPG, PNG, WEBP, GIF, HEIC, AVIF, PDF");
         }
         String contentType = file.getContentType();
-        if (contentType != null && !(contentType.startsWith("image/") || contentType.equalsIgnoreCase("application/pdf"))) {
-            throw new BadRequestException("Invalid file content type. Only images and PDFs are permitted.");
+        if (contentType != null && !contentType.isBlank()
+                && !(contentType.startsWith("image/")
+                || contentType.equalsIgnoreCase("application/pdf")
+                || contentType.equalsIgnoreCase("application/octet-stream"))) {
+            throw new BadRequestException("Invalid file content type (" + contentType + "). Only images and PDFs are permitted.");
         }
 
-        if ("CLOUDINARY".equalsIgnoreCase(mediaStorage) && isCloudinaryConfigured()) {
+        if ("CLOUDINARY".equalsIgnoreCase(trimmed(mediaStorage)) && isCloudinaryConfigured()) {
             return uploadToCloudinary(file, contentType);
         }
 
@@ -166,37 +169,46 @@ public class OperationsService {
         return "/api/media/files/" + safeName;
     }
 
+    private static String trimmed(String val) {
+        return val == null ? "" : val.trim();
+    }
+
     private boolean isCloudinaryConfigured() {
-        return cloudinaryCloudName != null && !cloudinaryCloudName.isBlank()
-                && cloudinaryApiKey != null && !cloudinaryApiKey.isBlank()
-                && cloudinaryApiSecret != null && !cloudinaryApiSecret.isBlank();
+        return !trimmed(cloudinaryCloudName).isEmpty()
+                && !trimmed(cloudinaryApiKey).isEmpty()
+                && !trimmed(cloudinaryApiSecret).isEmpty();
     }
 
     private String uploadToCloudinary(MultipartFile file, String contentType) throws IOException {
+        String cloudName = trimmed(cloudinaryCloudName);
+        String apiKey = trimmed(cloudinaryApiKey);
+        String apiSecret = trimmed(cloudinaryApiSecret);
         try {
             long timestamp = Instant.now().getEpochSecond();
             String folder = "rentapp";
-            String toSign = "folder=" + folder + "&timestamp=" + timestamp + cloudinaryApiSecret;
+            String toSign = "folder=" + folder + "&timestamp=" + timestamp + apiSecret;
             MessageDigest md = MessageDigest.getInstance("SHA-1");
             byte[] digest = md.digest(toSign.getBytes(StandardCharsets.UTF_8));
             StringBuilder sig = new StringBuilder();
             for (byte b : digest) sig.append(String.format("%02x", b));
 
-            String mime = contentType != null ? contentType : "image/jpeg";
+            String mime = (contentType != null && !contentType.isBlank() && !contentType.equalsIgnoreCase("application/octet-stream"))
+                    ? contentType
+                    : "image/jpeg";
             String dataUri = "data:" + mime + ";base64," + Base64.getEncoder().encodeToString(file.getBytes());
 
             String body = objectMapper.writeValueAsString(java.util.Map.of(
                     "file", dataUri,
-                    "api_key", cloudinaryApiKey,
+                    "api_key", apiKey,
                     "timestamp", String.valueOf(timestamp),
                     "folder", folder,
                     "signature", sig.toString()
             ));
 
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create("https://api.cloudinary.com/v1_1/" + cloudinaryCloudName + "/auto/upload"))
+                    .uri(URI.create("https://api.cloudinary.com/v1_1/" + cloudName + "/auto/upload"))
                     .header("Content-Type", "application/json")
-                    .timeout(Duration.ofSeconds(20))
+                    .timeout(Duration.ofSeconds(45))
                     .POST(HttpRequest.BodyPublishers.ofString(body))
                     .build();
 
@@ -205,8 +217,15 @@ public class OperationsService {
                 JsonNode json = objectMapper.readTree(response.body());
                 return json.get("secure_url").asText();
             }
-            log.error("Cloudinary upload failed HTTP {}: {}", response.statusCode(), response.body());
-            throw new BadRequestException("Cloud media upload failed");
+            String errDetail = response.body();
+            try {
+                JsonNode errJson = objectMapper.readTree(response.body());
+                if (errJson.has("error") && errJson.get("error").has("message")) {
+                    errDetail = errJson.get("error").get("message").asText();
+                }
+            } catch (Exception ignored) {}
+            log.error("Cloudinary upload failed HTTP {} for cloud '{}': {}", response.statusCode(), cloudName, response.body());
+            throw new BadRequestException("Cloud media upload failed (HTTP " + response.statusCode() + "): " + errDetail);
         } catch (BadRequestException e) {
             throw e;
         } catch (Exception e) {

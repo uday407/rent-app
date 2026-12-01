@@ -102,6 +102,7 @@ const LandlordDashboard = () => {
   const uploadMultipleFiles = async (fileList, onUrls) => {
     const files = Array.from(fileList || []);
     if (files.length === 0) return;
+    setMsg(`⏳ Uploading ${files.length} photo(s)...`);
     try {
       const uploaded = [];
       for (const f of files) {
@@ -110,8 +111,9 @@ const LandlordDashboard = () => {
       }
       onUrls(uploaded);
       setMsg(`✅ Uploaded ${uploaded.length} photo(s)!`);
-    } catch {
-      setMsg('❌ One or more photo uploads failed');
+    } catch (err) {
+      const detail = err.response?.data?.message || err.message || 'One or more photo uploads failed';
+      setMsg('❌ ' + detail);
     }
   };
 

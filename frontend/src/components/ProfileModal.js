@@ -21,12 +21,13 @@ const ProfileModal = ({ open, onClose }) => {
 
   const uploadPhoto = async (file) => {
     if (!file) return;
+    setStatus('⏳ Uploading profile photo...');
     try {
       const res = await operationsAPI.uploadFile(file);
       setForm((prev) => ({ ...prev, profilePhoto: res.data.url }));
       setStatus('✅ Profile photo uploaded! Click Save Changes to apply.');
-    } catch {
-      setStatus('❌ Photo upload failed');
+    } catch (err) {
+      setStatus('❌ ' + (err.response?.data?.message || err.message || 'Photo upload failed'));
     }
   };
 
