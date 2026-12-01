@@ -1,0 +1,746 @@
+import React, { useState, useEffect } from 'react';
+import { propertyAPI, roomBedAPI, bookingAPI, financeAPI, maintenanceAPI, operationsAPI, paymentGatewayAPI, aiAPI, resolveMediaUrl } from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import { AppShell, uiStyles, statusStyle } from '../components/AppShell';
+
+const HOUSE_ITEM_OPTIONS = ['Fridge', 'Washing Machine', 'Water Purifier', 'Gas Stove', 'Geyser', 'WiFi Router', 'Sofa', 'Dining Table', 'CCTV', 'Power Backup', 'TV', 'Microwave'];
+const ROOM_ITEM_OPTIONS = ['AC', 'Attached Bathroom', 'Balcony', 'Wardrobe', 'Ceiling Fan', 'Study Table', 'Mirror', 'Curtains'];
+const BED_ITEM_OPTIONS = ['Mattress', 'Pillow', 'Bedsheet', 'Locker/Cupboard', 'Study Lamp', 'Side Table', 'Charging Socket'];
+
+const toggleCsvItem = (current, item) => {
+  const list = (current || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const exists = list.some((x) => x.toLowerCase() === item.toLowerCase());
+  return (exists ? list.filter((x) => x.toLowerCase() !== item.toLowerCase()) : [...list, item]).join(', ');
+};
+
+const TABS = [
+  { key: 'properties', label: '🏢 Properties, Rooms & Beds' },
+  { key: 'add-property', label: '+ Add Property' },
+  { key: 'bookings', label: '📋 Bookings & Move-In/Out' },
+  { key: 'rent', label: '💰 Rent Records & Invoices' },
+  { key: 'maintenance', label: '🔧 Maintenance & Visits' },
+];
+
+const LandlordDashboard = () => {
+  const { user } = useAuth();
+  const [tab, setTab] = useState('properties');
+  const [msg, setMsg] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const [properties, setProperties] = useState([]);
+  const [selectedProp, setSelectedProp] = useState(null);
+  const [propForm, setPropForm] = useState({
+    name: '', addressLine: '', city: user?.city || '', area: user?.area || '', pincode: '', latitude: '', longitude: '',
+    propertyType: 'SHARED_FLAT', furnishing: 'FULLY_FURNISHED', houseFacing: 'EAST', genderPreference: 'CO_ED', foodPolicy: 'SELF_COOKING',
+    description: '', amenities: '', houseItems: '', houseRules: '', coverPhotoUrl: '', photoUrls: '',
+  });
+  const [roomForm, setRoomForm] = useState({ roomNumber: '', totalBeds: 2, roomType: 'SHARED', amenities: '', includedItems: '', photoUrls: '' });
+  const [bedForm, setBedForm] = useState({ roomId: '', bedNumber: '', monthlyRent: '', depositAmount: '', description: '', includedItems: '', photoUrl: '', photoUrls: '' });
+  const [rentEstimate, setRentEstimate] = useState(null);
+
+  const [bookings, setBookings] = useState([]);
+  const [leases, setLeases] = useState([]);
+  const [payments, setPayments] = useState([]);
+  const [txHistory, setTxHistory] = useState([]);
+  const [invoiceForm, setInvoiceForm] = useState({ leaseId: '', billingMonth: '', dueDate: '' });
+  const [tickets, setTickets] = useState([]);
+  const [visits, setVisits] = useState([]);
+
+  useEffect(() => {
+    loadProperties();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (tab === 'bookings') loadBookings();
+    if (tab === 'rent') { loadLeases(); loadPayments(); loadTxHistory(); }
+    if (tab === 'maintenance') { loadTickets(); loadVisits(); }
+  }, [tab]);
+
+  const loadProperties = async () => {
+    try {
+      const res = await propertyAPI.myProperties();
+      setProperties(res.data);
+      if (selectedProp) {
+        const updated = res.data.find((p) => p.id === selectedProp.id);
+        if (updated) setSelectedProp(updated);
+      }
+    } catch (e) {}
+  };
+
+  const loadBookings = async () => { try { setBookings((await bookingAPI.landlordBookings()).data); } catch (e) {} };
+  const loadLeases = async () => { try { setLeases((await financeAPI.landlordLeases()).data); } catch (e) {} };
+  const loadPayments = async () => { try { setPayments((await financeAPI.landlordRent()).data); } catch (e) {} };
+  const loadTxHistory = async () => { try { setTxHistory((await paymentGatewayAPI.landlordHistory()).data); } catch (e) {} };
+  const loadTickets = async () => { try { setTickets((await maintenanceAPI.landlordTickets()).data); } catch (e) {} };
+  const loadVisits = async () => { try { setVisits((await operationsAPI.myVisits()).data); } catch (e) {} };
+
+  const estimateBedRent = async () => {
+    if (!selectedProp) return;
+    const room = (selectedProp.rooms || []).find((r) => String(r.id) === String(bedForm.roomId));
+    try {
+      const res = await aiAPI.rentEstimate({
+        city: selectedProp.city,
+        area: selectedProp.area,
+        propertyType: selectedProp.propertyType,
+        furnishing: selectedProp.furnishing,
+        roomType: room?.roomType || 'SHARED',
+        amenities: (selectedProp.amenities || '') + ' ' + (room?.amenities || ''),
+      });
+      setRentEstimate(res.data);
+      setBedForm((prev) => ({
+        ...prev,
+        monthlyRent: String(res.data.recommendedRent),
+        depositAmount: String(res.data.recommendedDeposit),
+      }));
+      setMsg(`✨ AI recommended ₹${res.data.recommendedRent}/mo rent and ₹${res.data.recommendedDeposit} deposit`);
+    } catch {
+      setMsg('❌ Could not compute AI rent estimate');
+    }
+  };
+
+  const uploadMultipleFiles = async (fileList, onUrls) => {
+    const files = Array.from(fileList || []);
+    if (files.length === 0) return;
+    try {
+      const uploaded = [];
+      for (const f of files) {
+        const res = await operationsAPI.uploadFile(f);
+        uploaded.push(res.data.url);
+      }
+      onUrls(uploaded);
+      setMsg(`✅ Uploaded ${uploaded.length} photo(s)!`);
+    } catch {
+      setMsg('❌ One or more photo uploads failed');
+    }
+  };
+
+  const addProperty = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await propertyAPI.create({
+        ...propForm,
+        latitude: propForm.latitude ? Number(propForm.latitude) : null,
+        longitude: propForm.longitude ? Number(propForm.longitude) : null,
+      });
+      setMsg('✅ Property created with photos & items! Now add rooms & beds.');
+      setPropForm({
+        name: '', addressLine: '', city: user?.city || '', area: user?.area || '', pincode: '', latitude: '', longitude: '',
+        propertyType: 'SHARED_FLAT', furnishing: 'FULLY_FURNISHED', houseFacing: 'EAST', genderPreference: 'CO_ED', foodPolicy: 'SELF_COOKING',
+        description: '', amenities: '', houseItems: '', houseRules: '', coverPhotoUrl: '', photoUrls: '',
+      });
+      await loadProperties();
+      setTab('properties');
+    } catch (e) { setMsg('❌ ' + (e.response?.data?.message || 'Failed to add property')); }
+    setLoading(false);
+  };
+
+  const addRoom = async (e) => {
+    e.preventDefault();
+    if (!selectedProp) return;
+    try {
+      await roomBedAPI.createRoom({ propertyId: selectedProp.id, ...roomForm, totalBeds: Number(roomForm.totalBeds) });
+      setMsg('✅ Room added with photos & items!');
+      setRoomForm({ roomNumber: '', totalBeds: 2, roomType: 'SHARED', amenities: '', includedItems: '', photoUrls: '' });
+      loadProperties();
+    } catch (e) { setMsg('❌ ' + (e.response?.data?.message || 'Failed to add room')); }
+  };
+
+  const addBed = async (e) => {
+    e.preventDefault();
+    try {
+      await roomBedAPI.createBed({
+        roomId: Number(bedForm.roomId),
+        bedNumber: bedForm.bedNumber,
+        monthlyRent: Number(bedForm.monthlyRent),
+        depositAmount: bedForm.depositAmount ? Number(bedForm.depositAmount) : Number(bedForm.monthlyRent),
+        description: bedForm.description,
+        includedItems: bedForm.includedItems,
+        photoUrl: bedForm.photoUrl,
+        photoUrls: bedForm.photoUrls,
+      });
+      setMsg('✅ Bed added with photo & items!');
+      setBedForm({ roomId: '', bedNumber: '', monthlyRent: '', depositAmount: '', description: '', includedItems: '', photoUrl: '', photoUrls: '' });
+      loadProperties();
+    } catch (e) { setMsg('❌ ' + (e.response?.data?.message || 'Failed to add bed')); }
+  };
+
+  const generateInvoice = async (e) => {
+    e.preventDefault();
+    try {
+      await financeAPI.generateInvoice({ ...invoiceForm, leaseId: Number(invoiceForm.leaseId) });
+      setMsg('✅ Monthly rent invoice generated!');
+      setInvoiceForm({ leaseId: '', billingMonth: '', dueDate: '' });
+      loadPayments();
+    } catch (e) { setMsg('❌ ' + (e.response?.data?.message || 'Failed to generate invoice')); }
+  };
+
+  const totalBeds = properties.reduce((acc, p) => acc + (p.totalBeds || 0), 0);
+  const availBeds = properties.reduce((acc, p) => acc + (p.availableBeds || 0), 0);
+  const occupiedBeds = properties.reduce((acc, p) => acc + (p.occupiedBeds || 0), 0);
+
+  return (
+    <AppShell title="Landlord Portal" accentColor="#7c3aed" tabs={TABS} activeTab={tab} onTabChange={setTab} alertMsg={msg} onClearAlert={() => setMsg('')}>
+      <div style={uiStyles.statGrid}>
+        {[
+          { label: 'Total Properties', val: properties.length, color: '#7c3aed' },
+          { label: 'Total Beds', val: totalBeds, color: '#1d4ed8' },
+          { label: 'Available Beds', val: availBeds, color: '#16a34a' },
+          { label: 'Occupied Beds', val: occupiedBeds, color: '#d97706' },
+        ].map((s) => (
+          <div key={s.label} style={{ ...uiStyles.card, textAlign: 'center', marginBottom: 0, borderTop: `4px solid ${s.color}` }}>
+            <div style={{ fontSize: 30, fontWeight: 800, color: s.color }}>{s.val}</div>
+            <div style={{ fontSize: 13, color: '#64748b' }}>{s.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* TAB 1: PROPERTIES, ROOMS & BEDS */}
+      {tab === 'properties' && (
+        <div style={{ marginTop: 18 }}>
+          <div style={uiStyles.grid}>
+            {properties.map((p) => (
+              <div key={p.id} style={uiStyles.card}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <h3 style={{ margin: 0 }}>{p.name}</h3>
+                  <span style={statusStyle(p.status)}>{p.status?.replace('_', ' ')}</span>
+                </div>
+                <div style={{ fontSize: 13, color: '#64748b', margin: '6px 0' }}>
+                  📍 {p.area}, {p.city} {p.houseFacing ? `• 🧭 ${p.houseFacing.replace('_', ' ')} Facing` : ''} {p.genderPreference ? `• ${p.genderPreference.replace('_', ' ')}` : ''}
+                </div>
+                <div style={{ fontSize: 13, marginBottom: 10 }}>
+                  Total: <strong>{p.totalBeds}</strong> • Available: <strong style={{ color: '#16a34a' }}>{p.availableBeds}</strong> • Reserved: <strong>{p.reservedBeds}</strong> • Occupied: <strong>{p.occupiedBeds}</strong>
+                </div>
+                <button style={uiStyles.btnPrimary} onClick={() => setSelectedProp(p)}>Manage Rooms & Beds</button>
+              </div>
+            ))}
+          </div>
+
+          {selectedProp && (
+            <div style={{ ...uiStyles.card, border: '2px solid #7c3aed', marginTop: 16 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <h2 style={{ margin: 0 }}>🛏️ Manage Rooms & Beds: {selectedProp.name}</h2>
+                <button style={uiStyles.btnSecondary} onClick={() => setSelectedProp(null)}>Close</button>
+              </div>
+
+              {/* House Photos & Items Quick Manager */}
+              <div style={{ background: '#f8fafc', padding: 14, borderRadius: 10, marginTop: 12, border: '1px solid #e2e8f0' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                  <div>
+                    <strong>📸 House Gallery & Appliances / Items</strong>
+                    <div style={{ fontSize: 12, color: '#64748b' }}>
+                      Items: {selectedProp.houseItems || 'None added yet'}
+                    </div>
+                  </div>
+                  <label style={{ ...uiStyles.btnSecondary, cursor: 'pointer' }}>
+                    + Upload House Photos
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      style={{ display: 'none' }}
+                      onChange={(e) => uploadMultipleFiles(e.target.files, async (urls) => {
+                        const existing = (selectedProp.photoUrls || '').split(',').map((s) => s.trim()).filter(Boolean);
+                        const merged = [...existing, ...urls].join(', ');
+                        await propertyAPI.updateMediaItems(selectedProp.id, {
+                          coverPhotoUrl: selectedProp.coverPhotoUrl || urls[0],
+                          photoUrls: merged,
+                        });
+                        loadProperties();
+                      })}
+                    />
+                  </label>
+                </div>
+                {selectedProp.photoUrls && (
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+                    {selectedProp.photoUrls.split(',').map((u) => u.trim()).filter(Boolean).map((u, idx) => (
+                      <img key={idx} src={resolveMediaUrl(u)} alt="House" style={{ width: 92, height: 68, objectFit: 'cover', borderRadius: 6, border: '1px solid #cbd5e1' }} />
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 16 }}>
+                <form onSubmit={addRoom} style={{ background: '#f8fafc', padding: 14, borderRadius: 10 }}>
+                  <h4 style={{ marginTop: 0 }}>+ Add Room (Photos & Items)</h4>
+                  <input required placeholder="Room Number (e.g. 101)" value={roomForm.roomNumber} onChange={(e) => setRoomForm({ ...roomForm, roomNumber: e.target.value })} style={uiStyles.input} />
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                    <input type="number" min="1" required placeholder="Total Beds" value={roomForm.totalBeds} onChange={(e) => setRoomForm({ ...roomForm, totalBeds: e.target.value })} style={uiStyles.input} />
+                    <select value={roomForm.roomType} onChange={(e) => setRoomForm({ ...roomForm, roomType: e.target.value })} style={uiStyles.input}>
+                      <option value="SHARED">Shared</option>
+                      <option value="SINGLE">Single</option>
+                      <option value="DORMITORY">Dormitory</option>
+                    </select>
+                  </div>
+                  <label style={{ fontSize: 11.5, fontWeight: 600 }}>Items in this Room (Click to select)</label>
+                  <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', margin: '4px 0 6px' }}>
+                    {ROOM_ITEM_OPTIONS.map((item) => {
+                      const active = roomForm.includedItems.toLowerCase().includes(item.toLowerCase());
+                      return (
+                        <button
+                          key={item}
+                          type="button"
+                          onClick={() => setRoomForm({ ...roomForm, includedItems: toggleCsvItem(roomForm.includedItems, item) })}
+                          style={{
+                            fontSize: 11, padding: '3px 8px', borderRadius: 12, cursor: 'pointer', fontWeight: 600,
+                            border: active ? '1px solid #7c3aed' : '1px solid #cbd5e1',
+                            background: active ? '#f3e8ff' : '#fff', color: active ? '#6b21a8' : '#334155',
+                          }}
+                        >
+                          {active ? '✓ ' : '+ '}{item}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <input placeholder="Room items / amenities (AC, Wardrobe...)" value={roomForm.includedItems} onChange={(e) => setRoomForm({ ...roomForm, includedItems: e.target.value, amenities: e.target.value })} style={uiStyles.input} />
+                  <label style={{ fontSize: 11.5, fontWeight: 600 }}>Upload Room Photos</label>
+                  <input type="file" accept="image/*" multiple onChange={(e) => uploadMultipleFiles(e.target.files, (urls) => setRoomForm((prev) => ({ ...prev, photoUrls: [...(prev.photoUrls ? prev.photoUrls.split(',').map((s) => s.trim()) : []), ...urls].join(', ') })))} style={uiStyles.input} />
+                  {roomForm.photoUrls && (
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+                      {roomForm.photoUrls.split(',').map((u) => u.trim()).filter(Boolean).map((u, i) => (
+                        <img key={i} src={resolveMediaUrl(u)} alt="Room" style={{ width: 64, height: 48, objectFit: 'cover', borderRadius: 6 }} />
+                      ))}
+                    </div>
+                  )}
+                  <button type="submit" style={{ ...uiStyles.btnPrimary, background: '#7c3aed' }}>Create Room</button>
+                </form>
+
+                <form onSubmit={addBed} style={{ background: '#f8fafc', padding: 14, borderRadius: 10 }}>
+                  <h4 style={{ marginTop: 0 }}>+ Add Bed to Room (Photos & Items)</h4>
+                  <select required value={bedForm.roomId} onChange={(e) => setBedForm({ ...bedForm, roomId: e.target.value })} style={uiStyles.input}>
+                    <option value="">Select Room...</option>
+                    {(selectedProp.rooms || []).map((r) => <option key={r.id} value={r.id}>Room {r.roomNumber} ({r.roomType})</option>)}
+                  </select>
+                  <input required placeholder="Bed Number (e.g. B-101-A)" value={bedForm.bedNumber} onChange={(e) => setBedForm({ ...bedForm, bedNumber: e.target.value })} style={uiStyles.input} />
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                    <input type="number" required placeholder="Monthly Rent ₹" value={bedForm.monthlyRent} onChange={(e) => setBedForm({ ...bedForm, monthlyRent: e.target.value })} style={uiStyles.input} />
+                    <input type="number" placeholder="Deposit ₹" value={bedForm.depositAmount} onChange={(e) => setBedForm({ ...bedForm, depositAmount: e.target.value })} style={uiStyles.input} />
+                  </div>
+                  <label style={{ fontSize: 11.5, fontWeight: 600 }}>Items Provided with Bed</label>
+                  <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', margin: '4px 0 6px' }}>
+                    {BED_ITEM_OPTIONS.map((item) => {
+                      const active = bedForm.includedItems.toLowerCase().includes(item.toLowerCase());
+                      return (
+                        <button
+                          key={item}
+                          type="button"
+                          onClick={() => setBedForm({ ...bedForm, includedItems: toggleCsvItem(bedForm.includedItems, item) })}
+                          style={{
+                            fontSize: 11, padding: '3px 8px', borderRadius: 12, cursor: 'pointer', fontWeight: 600,
+                            border: active ? '1px solid #16a34a' : '1px solid #cbd5e1',
+                            background: active ? '#dcfce7' : '#fff', color: active ? '#166534' : '#334155',
+                          }}
+                        >
+                          {active ? '✓ ' : '+ '}{item}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <input placeholder="Bed items (Mattress, Pillow, Locker...)" value={bedForm.includedItems} onChange={(e) => setBedForm({ ...bedForm, includedItems: e.target.value })} style={uiStyles.input} />
+                  <input placeholder="Bed description (e.g. Window side cot)" value={bedForm.description} onChange={(e) => setBedForm({ ...bedForm, description: e.target.value })} style={uiStyles.input} />
+                  <label style={{ fontSize: 11.5, fontWeight: 600 }}>Upload Bed Photos</label>
+                  <input type="file" accept="image/*" multiple onChange={(e) => uploadMultipleFiles(e.target.files, (urls) => setBedForm((prev) => ({ ...prev, photoUrl: prev.photoUrl || urls[0], photoUrls: [...(prev.photoUrls ? prev.photoUrls.split(',').map((s) => s.trim()) : []), ...urls].join(', ') })))} style={uiStyles.input} />
+                  {bedForm.photoUrls && (
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+                      {bedForm.photoUrls.split(',').map((u) => u.trim()).filter(Boolean).map((u, i) => (
+                        <img key={i} src={resolveMediaUrl(u)} alt="Bed" style={{ width: 64, height: 48, objectFit: 'cover', borderRadius: 6 }} />
+                      ))}
+                    </div>
+                  )}
+                  {rentEstimate && (
+                    <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 8, padding: 8, fontSize: 12, color: '#1e3a8a', marginBottom: 10 }}>
+                      <strong>✨ AI Fair Range:</strong> ₹{rentEstimate.suggestedMinRent}–₹{rentEstimate.suggestedMaxRent}/mo • {rentEstimate.reasoning}
+                    </div>
+                  )}
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <button type="button" onClick={estimateBedRent} style={{ ...uiStyles.btnSecondary, background: '#eef2ff', color: '#4338ca', borderColor: '#c7d2fe' }}>
+                      ✨ AI Fair Rent
+                    </button>
+                    <button type="submit" style={{ ...uiStyles.btnSuccess }}>Add Bed</button>
+                  </div>
+                </form>
+              </div>
+
+              <h4 style={{ marginTop: 18 }}>Current Rooms & Bed Occupancy</h4>
+              <div style={uiStyles.grid}>
+                {(selectedProp.rooms || []).map((r) => (
+                  <div key={r.id} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 10, padding: 12 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <strong>Room {r.roomNumber} ({r.roomType})</strong>
+                      <label style={{ fontSize: 11, color: '#1d4ed8', cursor: 'pointer', fontWeight: 600 }}>
+                        + Room Photo
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          style={{ display: 'none' }}
+                          onChange={(e) => uploadMultipleFiles(e.target.files, async (urls) => {
+                            const existing = (r.photoUrls || '').split(',').map((s) => s.trim()).filter(Boolean);
+                            await roomBedAPI.updateRoomMediaItems(r.id, { photoUrls: [...existing, ...urls].join(', ') });
+                            loadProperties();
+                          })}
+                        />
+                      </label>
+                    </div>
+                    {r.includedItems && <div style={{ fontSize: 11.5, color: '#475569', marginTop: 4 }}>Items: {r.includedItems}</div>}
+                    {r.photoUrls && (
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+                        {r.photoUrls.split(',').map((u) => u.trim()).filter(Boolean).map((u, idx) => (
+                          <img key={idx} src={resolveMediaUrl(u)} alt="Room" style={{ width: 64, height: 48, objectFit: 'cover', borderRadius: 6 }} />
+                        ))}
+                      </div>
+                    )}
+                    {(r.beds || []).length === 0 && <div style={{ fontSize: 12, color: '#64748b', marginTop: 6 }}>No beds added yet.</div>}
+                    {(r.beds || []).map((b) => (
+                      <div key={b.id} style={{ padding: '8px 0', borderTop: '1px solid #f1f5f9', marginTop: 6 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                            {b.photoUrl && <img src={resolveMediaUrl(b.photoUrl)} alt={b.bedNumber} style={{ width: 48, height: 38, objectFit: 'cover', borderRadius: 6 }} />}
+                            <div>
+                              <strong>{b.bedNumber}</strong> — ₹{b.monthlyRent}/mo
+                              {b.includedItems && <div style={{ fontSize: 11, color: '#475569' }}>Items: {b.includedItems}</div>}
+                              {b.availableFrom && <div style={{ fontSize: 11, color: '#c2410c' }}>Vacating: {b.availableFrom}</div>}
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+                            <span style={statusStyle(b.status)}>{b.status}</span>
+                            <label style={{ fontSize: 10.5, color: '#1d4ed8', cursor: 'pointer' }}>
+                              + Bed Photo
+                              <input
+                                type="file"
+                                accept="image/*"
+                                style={{ display: 'none' }}
+                                onChange={(e) => uploadMultipleFiles(e.target.files, async (urls) => {
+                                  const existing = (b.photoUrls || '').split(',').map((s) => s.trim()).filter(Boolean);
+                                  await roomBedAPI.updateBedMediaItems(b.id, { photoUrl: b.photoUrl || urls[0], photoUrls: [...existing, ...urls].join(', ') });
+                                  loadProperties();
+                                })}
+                              />
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 2: ADD PROPERTY */}
+      {tab === 'add-property' && (
+        <div style={{ ...uiStyles.card, maxWidth: 640, marginTop: 18 }}>
+          <h3 style={{ marginTop: 0 }}>Register New Rental Property</h3>
+          <form onSubmit={addProperty}>
+            <input required placeholder="Property Name" value={propForm.name} onChange={(e) => setPropForm({ ...propForm, name: e.target.value })} style={uiStyles.input} />
+            <input required placeholder="Street Address" value={propForm.addressLine} onChange={(e) => setPropForm({ ...propForm, addressLine: e.target.value })} style={uiStyles.input} />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+              <input required placeholder="City" value={propForm.city} onChange={(e) => setPropForm({ ...propForm, city: e.target.value })} style={uiStyles.input} />
+              <input required placeholder="Area" value={propForm.area} onChange={(e) => setPropForm({ ...propForm, area: e.target.value })} style={uiStyles.input} />
+              <input placeholder="Pincode" value={propForm.pincode} onChange={(e) => setPropForm({ ...propForm, pincode: e.target.value })} style={uiStyles.input} />
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 8, alignItems: 'center' }}>
+              <input type="number" step="any" placeholder="Google Maps Latitude (Optional)" value={propForm.latitude} onChange={(e) => setPropForm({ ...propForm, latitude: e.target.value })} style={uiStyles.input} />
+              <input type="number" step="any" placeholder="Google Maps Longitude (Optional)" value={propForm.longitude} onChange={(e) => setPropForm({ ...propForm, longitude: e.target.value })} style={uiStyles.input} />
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(propForm.latitude && propForm.longitude ? `${propForm.latitude},${propForm.longitude}` : `${propForm.addressLine} ${propForm.area} ${propForm.city}`)}`}
+                target="_blank"
+                rel="noreferrer"
+                style={{ ...uiStyles.btnSecondary, textDecoration: 'none', fontSize: 12, marginBottom: 10 }}
+              >
+                📍 Pin on Maps
+              </a>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <select value={propForm.propertyType} onChange={(e) => setPropForm({ ...propForm, propertyType: e.target.value })} style={uiStyles.input}>
+                <option value="SHARED_FLAT">Shared Flat</option>
+                <option value="CO_LIVING">Co-Living</option>
+                <option value="PG_HOSTEL">PG / Hostel</option>
+                <option value="STUDIO">Studio</option>
+              </select>
+              <select value={propForm.furnishing} onChange={(e) => setPropForm({ ...propForm, furnishing: e.target.value })} style={uiStyles.input}>
+                <option value="FULLY_FURNISHED">Fully Furnished</option>
+                <option value="SEMI_FURNISHED">Semi Furnished</option>
+                <option value="UNFURNISHED">Unfurnished</option>
+              </select>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+              <div>
+                <label style={{ fontSize: 11.5, fontWeight: 600 }}>House Facing (Vastu)</label>
+                <select value={propForm.houseFacing} onChange={(e) => setPropForm({ ...propForm, houseFacing: e.target.value })} style={uiStyles.input}>
+                  <option value="EAST">East Facing</option>
+                  <option value="NORTH">North Facing</option>
+                  <option value="NORTH_EAST">North-East Facing</option>
+                  <option value="WEST">West Facing</option>
+                  <option value="SOUTH">South Facing</option>
+                </select>
+              </div>
+              <div>
+                <label style={{ fontSize: 11.5, fontWeight: 600 }}>Allowed Residents</label>
+                <select value={propForm.genderPreference} onChange={(e) => setPropForm({ ...propForm, genderPreference: e.target.value })} style={uiStyles.input}>
+                  <option value="CO_ED">Co-Ed / Anyone</option>
+                  <option value="BOYS_ONLY">Boys Only</option>
+                  <option value="GIRLS_ONLY">Girls Only</option>
+                </select>
+              </div>
+              <div>
+                <label style={{ fontSize: 11.5, fontWeight: 600 }}>Food / Kitchen</label>
+                <select value={propForm.foodPolicy} onChange={(e) => setPropForm({ ...propForm, foodPolicy: e.target.value })} style={uiStyles.input}>
+                  <option value="SELF_COOKING">Self Cooking</option>
+                  <option value="MEALS_INCLUDED">Meals Included</option>
+                  <option value="BOTH">Both Available</option>
+                </select>
+              </div>
+            </div>
+            <textarea rows={3} placeholder="Description..." value={propForm.description} onChange={(e) => setPropForm({ ...propForm, description: e.target.value })} style={uiStyles.input} />
+            <input placeholder="Amenities (WiFi, AC, Washing Machine...)" value={propForm.amenities} onChange={(e) => setPropForm({ ...propForm, amenities: e.target.value })} style={uiStyles.input} />
+            <label style={{ fontSize: 12, fontWeight: 600 }}>House Appliances & Items Included (Tenants will see this)</label>
+            <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', margin: '4px 0 8px' }}>
+              {HOUSE_ITEM_OPTIONS.map((item) => {
+                const active = propForm.houseItems.toLowerCase().includes(item.toLowerCase());
+                return (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => setPropForm({ ...propForm, houseItems: toggleCsvItem(propForm.houseItems, item) })}
+                    style={{
+                      fontSize: 11.5, padding: '4px 10px', borderRadius: 14, cursor: 'pointer', fontWeight: 600,
+                      border: active ? '1px solid #7c3aed' : '1px solid #cbd5e1',
+                      background: active ? '#f3e8ff' : '#fff', color: active ? '#6b21a8' : '#334155',
+                    }}
+                  >
+                    {active ? '✓ ' : '+ '}{item}
+                  </button>
+                );
+              })}
+            </div>
+            <input placeholder="Other house items (e.g. Dining table, Shoe rack...)" value={propForm.houseItems} onChange={(e) => setPropForm({ ...propForm, houseItems: e.target.value })} style={uiStyles.input} />
+            <input placeholder="House Rules" value={propForm.houseRules} onChange={(e) => setPropForm({ ...propForm, houseRules: e.target.value })} style={uiStyles.input} />
+            <label style={{ fontSize: 12, fontWeight: 600 }}>Upload House Photos (Multiple — Hall, Kitchen, Exterior, Rooms)</label>
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={(e) => uploadMultipleFiles(e.target.files, (urls) => setPropForm((prev) => ({
+                ...prev,
+                coverPhotoUrl: prev.coverPhotoUrl || urls[0],
+                photoUrls: [...(prev.photoUrls ? prev.photoUrls.split(',').map((s) => s.trim()) : []), ...urls].join(', '),
+              })))}
+              style={uiStyles.input}
+            />
+            {propForm.photoUrls && (
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+                {propForm.photoUrls.split(',').map((u) => u.trim()).filter(Boolean).map((u, idx) => (
+                  <img key={idx} src={resolveMediaUrl(u)} alt="House upload" style={{ width: 92, height: 68, objectFit: 'cover', borderRadius: 6, border: '1px solid #cbd5e1' }} />
+                ))}
+              </div>
+            )}
+            <button type="submit" style={{ ...uiStyles.btnPrimary, background: '#7c3aed' }} disabled={loading}>
+              {loading ? 'Submitting...' : 'Submit for Field Verification'}
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* TAB 3: BOOKINGS & MOVE-IN/OUT */}
+      {tab === 'bookings' && (
+        <div style={{ ...uiStyles.card, marginTop: 18 }}>
+          <h3 style={{ marginTop: 0 }}>Property Bookings & Move-In / Move-Out</h3>
+          {bookings.length === 0 && <p style={{ color: '#64748b' }}>No bookings on your properties yet.</p>}
+          {bookings.map((b) => (
+            <div key={b.id} style={{ padding: 12, border: '1px solid #e2e8f0', borderRadius: 8, marginBottom: 10, display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+              <div>
+                <strong>#{b.id} {b.propertyName} (Bed {b.bedNumber})</strong> — Tenant: {b.tenantName}
+                <div style={{ fontSize: 12.5, color: '#64748b' }}>
+                  Rent: ₹{b.monthlyRent}/mo • Status: <span style={statusStyle(b.status)}>{b.status}</span>{' '}
+                  {b.depositPaid && <span style={{ ...uiStyles.badge, background: '#dcfce7', color: '#166534' }}>✓ Deposit Paid</span>}
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                {(b.status === 'CONFIRMED') && (
+                  <button
+                    style={uiStyles.btnSuccess}
+                    onClick={() => bookingAPI.moveIn(b.id)
+                      .then(() => { setMsg('✅ Move-in completed & Lease created!'); loadBookings(); loadProperties(); })
+                      .catch((err) => setMsg('❌ ' + (err.response?.data?.message || 'Move-in failed')))}
+                  >
+                    Complete Move-In
+                  </button>
+                )}
+                {(b.status === 'ACTIVE' || b.status === 'NOTICE') && (
+                  <button
+                    style={uiStyles.btnDanger}
+                    onClick={() => bookingAPI.moveOut(b.id)
+                      .then(() => { setMsg('✅ Move-out completed & Bed freed!'); loadBookings(); loadProperties(); })
+                      .catch((err) => setMsg('❌ ' + (err.response?.data?.message || 'Move-out failed')))}
+                  >
+                    Complete Move-Out
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* TAB 4: RENT RECORDS */}
+      {tab === 'rent' && (
+        <div style={{ marginTop: 18 }}>
+          <div style={uiStyles.card}>
+            <h3 style={{ marginTop: 0 }}>Generate Monthly Rent Invoice</h3>
+            <form onSubmit={generateInvoice} style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <select required value={invoiceForm.leaseId} onChange={(e) => setInvoiceForm({ ...invoiceForm, leaseId: e.target.value })} style={{ ...uiStyles.input, flex: 1, minWidth: 220, marginBottom: 0 }}>
+                <option value="">Select Active Lease...</option>
+                {leases.map((l) => <option key={l.id} value={l.id}>Lease #{l.id} - {l.tenantName} ({l.propertyName} {l.bedNumber})</option>)}
+              </select>
+              <input required placeholder="Month (e.g. December 2026)" value={invoiceForm.billingMonth} onChange={(e) => setInvoiceForm({ ...invoiceForm, billingMonth: e.target.value })} style={{ ...uiStyles.input, width: 190, marginBottom: 0 }} />
+              <input type="date" required value={invoiceForm.dueDate} onChange={(e) => setInvoiceForm({ ...invoiceForm, dueDate: e.target.value })} style={{ ...uiStyles.input, width: 160, marginBottom: 0 }} />
+              <button type="submit" style={{ ...uiStyles.btnPrimary, background: '#7c3aed' }}>Generate Invoice</button>
+            </form>
+          </div>
+
+          <div style={uiStyles.card}>
+            <h3 style={{ marginTop: 0 }}>Tenant-Wise Rent Ledger</h3>
+            {payments.length === 0 && <p style={{ color: '#64748b' }}>No rent records yet.</p>}
+            {payments.map((p) => (
+              <div key={p.id} style={{ padding: 12, borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                  <strong>{p.tenantName}</strong> — {p.propertyName} ({p.bedNumber}) • {p.billingMonth}
+                  <div style={{ fontSize: 12.5, color: '#475569' }}>Due: ₹{p.amountDue} | Paid: ₹{p.amountPaid} | Pending: ₹{p.pendingAmount}</div>
+                </div>
+                <span style={statusStyle(p.status)}>{p.status}</span>
+              </div>
+            ))}
+          </div>
+
+          <div style={uiStyles.card}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+              <h3 style={{ marginTop: 0, marginBottom: 4 }}>💳 Gateway &amp; Direct UPI Receipts</h3>
+              {user?.upiId ? (
+                <span style={{ ...uiStyles.badge, background: '#dcfce7', color: '#166534' }}>Receiving UPI: {user.upiId}</span>
+              ) : (
+                <span style={{ ...uiStyles.badge, background: '#fef3c7', color: '#92400e' }}>Set your UPI ID in 👤 Profile to receive 0% fee Direct PhonePe/GPay transfers</span>
+              )}
+            </div>
+            {txHistory.filter((t) => t.status === 'PENDING_VERIFICATION').length > 0 && (
+              <div style={{ background: '#fef9c3', border: '1px solid #facc15', borderRadius: 10, padding: '10px 12px', marginTop: 10, marginBottom: 10, fontSize: 13, color: '#854d0e' }}>
+                <strong>⏳ Action Required:</strong> You have{' '}
+                <strong>{txHistory.filter((t) => t.status === 'PENDING_VERIFICATION').length}</strong>{' '}
+                Direct PhonePe/GPay UPI payment(s) waiting for your verification! Check your UPI app and click <strong>Verify &amp; Approve</strong>.
+              </div>
+            )}
+            {txHistory.length === 0 && <p style={{ color: '#64748b' }}>No payments received yet.</p>}
+            {[...txHistory].sort((a, b) => (a.status === 'PENDING_VERIFICATION' ? -1 : b.status === 'PENDING_VERIFICATION' ? 1 : 0)).map((tx) => (
+              <div key={tx.id} style={{ padding: 12, borderBottom: '1px solid #f1f5f9', background: tx.status === 'PENDING_VERIFICATION' ? '#fffbeb' : 'transparent', borderRadius: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                <div>
+                  <strong>{tx.receiptNumber || tx.orderId}</strong> — ₹{tx.amount} from <strong>{tx.payerName}</strong>
+                  <div style={{ fontSize: 12, color: '#64748b' }}>
+                    {tx.description} • {tx.paymentMethod || tx.gatewayMode}
+                    {tx.gatewayPaymentId ? ` • UTR/Ref: ${tx.gatewayPaymentId}` : ''}
+                    {tx.payerDetail ? ` (${tx.payerDetail})` : ''}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <span style={statusStyle(tx.status === 'SUCCESS' ? 'PAID' : tx.status)}>{tx.status.replace('_', ' ')}</span>
+                  {tx.status === 'PENDING_VERIFICATION' && (
+                    <>
+                      <button
+                        style={uiStyles.btnSuccess}
+                        onClick={async () => {
+                          try {
+                            await paymentGatewayAPI.approveDirectUpi(tx.id, true);
+                            setMsg(`✅ Approved ₹${tx.amount} Direct UPI payment (UTR: ${tx.gatewayPaymentId})!`);
+                            loadTxHistory();
+                            loadPayments();
+                            loadBookings();
+                            loadProperties();
+                          } catch (err) {
+                            setMsg('❌ ' + (err.response?.data?.message || 'Approval failed'));
+                          }
+                        }}
+                      >
+                        ✓ Verify &amp; Approve
+                      </button>
+                      <button
+                        style={uiStyles.btnDanger}
+                        onClick={async () => {
+                          try {
+                            await paymentGatewayAPI.approveDirectUpi(tx.id, false);
+                            setMsg(`Rejected UTR ${tx.gatewayPaymentId}.`);
+                            loadTxHistory();
+                          } catch (err) {
+                            setMsg('❌ ' + (err.response?.data?.message || 'Rejection failed'));
+                          }
+                        }}
+                      >
+                        ✕ Reject
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 5: MAINTENANCE & VISITS */}
+      {tab === 'maintenance' && (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18, marginTop: 18 }}>
+          <div style={uiStyles.card}>
+            <h3 style={{ marginTop: 0 }}>Maintenance Requests</h3>
+            {tickets.length === 0 && <p style={{ color: '#64748b' }}>No tickets on your properties.</p>}
+            {tickets.map((t) => (
+              <div key={t.id} style={{ padding: 10, borderBottom: '1px solid #f1f5f9' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <strong>{t.title}</strong>
+                  <span style={statusStyle(t.status)}>{t.status}</span>
+                </div>
+                <div style={{ fontSize: 12, color: '#64748b' }}>{t.propertyName} • {t.tenantName} • {t.category} • {t.priority}</div>
+                {t.description && <div style={{ fontSize: 12.5, color: '#475569', marginTop: 3 }}>{t.description}</div>}
+                {t.assignedAgentName && <div style={{ fontSize: 12, color: '#1d4ed8', marginTop: 3 }}>Assigned Agent: {t.assignedAgentName}</div>}
+                {t.resolutionNotes && <div style={{ fontSize: 12, color: '#166534', marginTop: 3 }}>Resolution: {t.resolutionNotes}</div>}
+                {t.photoUrl && (
+                  <a href={resolveMediaUrl(t.photoUrl)} target="_blank" rel="noreferrer">
+                    <img src={resolveMediaUrl(t.photoUrl)} alt={t.title} style={{ width: 140, height: 90, objectFit: 'cover', borderRadius: 6, marginTop: 6, border: '1px solid #cbd5e1' }} />
+                  </a>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div style={uiStyles.card}>
+            <h3 style={{ marginTop: 0 }}>Property Visit Requests</h3>
+            {visits.length === 0 && <p style={{ color: '#64748b' }}>No visit requests yet.</p>}
+            {visits.map((v) => (
+              <div key={v.id} style={{ padding: 10, borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                  <strong>{v.tenantName}</strong> → {v.propertyName}
+                  <div style={{ fontSize: 12, color: '#64748b' }}>{v.preferredDate} • {v.preferredSlot}</div>
+                </div>
+                <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                  <span style={statusStyle(v.status)}>{v.status}</span>
+                  {v.status === 'REQUESTED' && (
+                    <button
+                      style={uiStyles.btnSuccess}
+                      onClick={() => operationsAPI.updateVisitStatus(v.id, 'CONFIRMED')
+                        .then(() => { setMsg('✅ Visit confirmed!'); loadVisits(); })
+                        .catch((err) => setMsg('❌ ' + (err.response?.data?.message || 'Visit confirmation failed')))}
+                    >
+                      Confirm
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </AppShell>
+  );
+};
+
+export default LandlordDashboard;

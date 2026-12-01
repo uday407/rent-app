@@ -1,0 +1,18 @@
+# Secrets & environment files (never push to GitHub)
+.env
+.env.*
+!.env.example
+
+# Databases & user uploads
+backend/data/
+backend/uploads/
+*.mv.db
+*.trace.db
+
+# Build artifacts & dependencies
+backend/.gradle/
+backend/build/
+frontend/node_modules/
+frontend/build/
+*.log
+.DS_Store
