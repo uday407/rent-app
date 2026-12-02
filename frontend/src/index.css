@@ -318,6 +318,18 @@ html, body {
   .rm-grid-coords {
     grid-template-columns: 1fr;
   }
+  .rm-filter-bar {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px !important;
+    width: 100%;
+  }
+  .rm-filter-bar > * {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 42px;
+  }
   .rm-notifs-pop {
     position: fixed;
     left: 12px;

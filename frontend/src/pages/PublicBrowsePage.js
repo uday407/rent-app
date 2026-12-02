@@ -140,11 +140,11 @@ const PublicBrowsePage = () => {
               </button>
             </div>
 
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <div className="rm-filter-bar" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               <input placeholder="City" value={city} onChange={(e) => setCity(e.target.value)} style={{ ...uiStyles.input, width: 120, height: 38, marginBottom: 0, padding: '7px 10px' }} />
               <input placeholder="Area" value={area} onChange={(e) => setArea(e.target.value)} style={{ ...uiStyles.input, width: 120, height: 38, marginBottom: 0, padding: '7px 10px' }} />
               <input type="number" placeholder="Max ₹" value={maxRent} onChange={(e) => setMaxRent(e.target.value)} style={{ ...uiStyles.input, width: 105, height: 38, marginBottom: 0, padding: '7px 10px' }} />
-              <select value={houseFacing} onChange={(e) => setHouseFacing(e.target.value)} style={{ ...uiStyles.input, width: 132, height: 38, marginBottom: 0, padding: '7px 10px', color: '#0f172a' }}>
+              <select value={houseFacing} onChange={(e) => setHouseFacing(e.target.value)} style={{ ...uiStyles.input, width: 136, height: 38, marginBottom: 0, padding: '7px 10px', color: '#0f172a' }}>
                 <option value="">Any Facing</option>
                 <option value="EAST">East Facing</option>
                 <option value="NORTH">North Facing</option>
@@ -152,7 +152,7 @@ const PublicBrowsePage = () => {
                 <option value="WEST">West Facing</option>
                 <option value="SOUTH">South Facing</option>
               </select>
-              <select value={genderPreference} onChange={(e) => setGenderPreference(e.target.value)} style={{ ...uiStyles.input, width: 132, height: 38, marginBottom: 0, padding: '7px 10px', color: '#0f172a' }}>
+              <select value={genderPreference} onChange={(e) => setGenderPreference(e.target.value)} style={{ ...uiStyles.input, width: 144, height: 38, marginBottom: 0, padding: '7px 10px', color: '#0f172a' }}>
                 <option value="">Any Residents</option>
                 <option value="CO_ED">Co-Ed</option>
                 <option value="BOYS_ONLY">Boys Only</option>
