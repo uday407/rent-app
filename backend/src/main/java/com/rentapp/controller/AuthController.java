@@ -23,4 +23,18 @@ public class AuthController {
     public ResponseEntity<AuthDTO.AuthResponse> login(@Valid @RequestBody AuthDTO.LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
     }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<java.util.Map<String, Object>> forgotPassword(
+            @Valid @RequestBody AuthDTO.ForgotPasswordRequest request) {
+        String msg = authService.requestPasswordReset(request.getEmail());
+        return ResponseEntity.ok(java.util.Map.of("emailSent", true, "message", msg));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<java.util.Map<String, String>> resetPassword(
+            @Valid @RequestBody AuthDTO.ResetPasswordRequest request) {
+        authService.resetPasswordWithOtp(request);
+        return ResponseEntity.ok(java.util.Map.of("message", "Password updated! You can now sign in with your new password."));
+    }
 }

@@ -472,9 +472,27 @@ const AdminDashboard = () => {
                 )}
                 <span style={statusStyle(u.status)}>{u.status}</span>
                 {u.role !== 'ADMIN' && (
-                  <button style={uiStyles.btnSecondary} onClick={() => toggleUserStatus(u)}>
-                    {u.status === 'ACTIVE' ? 'Suspend' : 'Activate'}
-                  </button>
+                  <>
+                    <button
+                      style={uiStyles.btnSecondary}
+                      onClick={async () => {
+                        const pwd = window.prompt(`Enter a new temporary password (minimum 6 characters) for ${u.fullName} (${u.email}):`);
+                        if (!pwd) return;
+                        if (pwd.trim().length < 6) return setMsg('❌ Temporary password must be at least 6 characters.');
+                        try {
+                          await adminAPI.resetUserPassword(u.id, pwd.trim());
+                          setMsg(`🔑 Password reset for ${u.fullName}! Share the temporary password securely.`);
+                        } catch (err) {
+                          setMsg('❌ ' + (err.response?.data?.message || 'Password reset failed'));
+                        }
+                      }}
+                    >
+                      🔑 Reset Password
+                    </button>
+                    <button style={uiStyles.btnSecondary} onClick={() => toggleUserStatus(u)}>
+                      {u.status === 'ACTIVE' ? 'Suspend' : 'Activate'}
+                    </button>
+                  </>
                 )}
               </div>
             </div>

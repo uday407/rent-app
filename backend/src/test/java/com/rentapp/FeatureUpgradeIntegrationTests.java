@@ -518,5 +518,57 @@ class FeatureUpgradeIntegrationTests {
                         .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isNotEmpty());
+
+        // Password management: change-password, admin reset-password, and forgot-password guard
+        mockMvc.perform(post("/api/profile/change-password")
+                        .header("Authorization", "Bearer " + tenantToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"wrongpass\",\"newPassword\":\"newpass123\"}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/profile/change-password")
+                        .header("Authorization", "Bearer " + tenantToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"password123\",\"newPassword\":\"newpass123\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"custom-tenant@test.com\",\"password\":\"newpass123\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(patch("/api/admin/users/" + tenantId + "/reset-password")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"newPassword\":\"adminset99\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"custom-tenant@test.com\",\"password\":\"adminset99\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/auth/forgot-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"custom-tenant@test.com\"}"))
+                .andExpect(status().isBadRequest());
+
+        // Property Pause/Resume & Safe Delete check
+        mockMvc.perform(patch("/api/properties/" + propId + "/toggle-active")
+                        .header("Authorization", "Bearer " + landlordToken)
+                        .param("active", "false"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("INACTIVE"));
+
+        mockMvc.perform(patch("/api/properties/" + propId + "/toggle-active")
+                        .header("Authorization", "Bearer " + landlordToken)
+                        .param("active", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("APPROVED"));
+
+        // Property with booking/lease history cannot be hard deleted
+        mockMvc.perform(delete("/api/properties/" + propId)
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isBadRequest());
     }
 }

@@ -8,10 +8,16 @@ const ProfileModal = ({ open, onClose }) => {
   const [form, setForm] = useState(null);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState('');
+  const [pwdForm, setPwdForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  const [showPwd, setShowPwd] = useState(false);
+  const [pwdSaving, setPwdSaving] = useState(false);
+  const [pwdStatus, setPwdStatus] = useState('');
 
   useEffect(() => {
     if (!open) return;
     setStatus('');
+    setPwdStatus('');
+    setPwdForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
     profileAPI.getMe()
       .then((res) => setForm(res.data))
       .catch(() => setStatus('❌ Could not load profile details'));
@@ -238,6 +244,81 @@ const ProfileModal = ({ open, onClose }) => {
               <button type="button" onClick={onClose} style={uiStyles.btnSecondary}>Cancel</button>
               <button type="submit" disabled={saving} style={uiStyles.btnPrimary}>
                 {saving ? 'Saving...' : 'Save Customized Profile'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {form && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setPwdStatus('');
+              if (pwdForm.newPassword !== pwdForm.confirmPassword) {
+                return setPwdStatus('❌ New password and Confirm password do not match.');
+              }
+              setPwdSaving(true);
+              try {
+                const res = await profileAPI.changePassword({
+                  currentPassword: pwdForm.currentPassword,
+                  newPassword: pwdForm.newPassword,
+                });
+                setPwdStatus('✅ ' + (res.data?.message || 'Password updated successfully!'));
+                setPwdForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+              } catch (err) {
+                setPwdStatus('❌ ' + (err.response?.data?.message || 'Failed to update password'));
+              } finally {
+                setPwdSaving(false);
+              }
+            }}
+            style={{ marginTop: 18, paddingTop: 14, borderTop: '1px solid #e2e8f0' }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+              <strong style={{ fontSize: 14 }}>🔐 Change / Edit Password</strong>
+              <button
+                type="button"
+                onClick={() => setShowPwd((s) => !s)}
+                style={{ background: 'none', border: 'none', color: '#1d4ed8', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+              >
+                {showPwd ? 'Hide Passwords' : 'Show Passwords'}
+              </button>
+            </div>
+            {pwdStatus && (
+              <div style={{ padding: '8px 10px', borderRadius: 8, marginBottom: 10, fontSize: 12.5, background: pwdStatus.startsWith('✅') ? '#dcfce7' : '#fee2e2', color: pwdStatus.startsWith('✅') ? '#166534' : '#991b1b' }}>
+                {pwdStatus}
+              </div>
+            )}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8 }}>
+              <input
+                type={showPwd ? 'text' : 'password'}
+                required
+                placeholder="Current Password"
+                value={pwdForm.currentPassword}
+                onChange={(e) => setPwdForm({ ...pwdForm, currentPassword: e.target.value })}
+                style={{ ...uiStyles.input, marginBottom: 0 }}
+              />
+              <input
+                type={showPwd ? 'text' : 'password'}
+                required
+                minLength={6}
+                placeholder="New Password (6+ chars)"
+                value={pwdForm.newPassword}
+                onChange={(e) => setPwdForm({ ...pwdForm, newPassword: e.target.value })}
+                style={{ ...uiStyles.input, marginBottom: 0 }}
+              />
+              <input
+                type={showPwd ? 'text' : 'password'}
+                required
+                minLength={6}
+                placeholder="Confirm New Password"
+                value={pwdForm.confirmPassword}
+                onChange={(e) => setPwdForm({ ...pwdForm, confirmPassword: e.target.value })}
+                style={{ ...uiStyles.input, marginBottom: 0 }}
+              />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
+              <button type="submit" disabled={pwdSaving} style={uiStyles.btnSuccess}>
+                {pwdSaving ? 'Updating...' : 'Update Password'}
               </button>
             </div>
           </form>

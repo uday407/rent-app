@@ -9,6 +9,7 @@ import com.rentapp.exception.ResourceNotFoundException;
 import com.rentapp.repository.*;
 import com.rentapp.service.AuditAndNotificationService;
 import com.rentapp.service.AuthService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -32,6 +33,7 @@ public class AdminController {
     private final MaintenanceTicketRepository ticketRepository;
     private final DisputeRepository disputeRepository;
     private final AuditAndNotificationService auditService;
+    private final AuthService authService;
 
     @GetMapping("/users")
     public ResponseEntity<List<AuthDTO.UserSummary>> getAllUsers() {
@@ -72,6 +74,15 @@ public class AdminController {
         User saved = userRepository.save(user);
         auditService.logAction(auth.getName(), "ADMIN", "AADHAAR_STATUS_UPDATED", "User", userId, "Aadhaar -> " + status);
         return ResponseEntity.ok(AuthService.toUserSummary(saved));
+    }
+
+    @PatchMapping("/users/{userId}/reset-password")
+    public ResponseEntity<Map<String, String>> resetUserPassword(
+            @PathVariable Long userId,
+            @Valid @RequestBody AuthDTO.AdminResetPasswordRequest request,
+            Authentication auth) {
+        authService.adminResetPassword(userId, request.getNewPassword(), auth.getName());
+        return ResponseEntity.ok(Map.of("message", "Temporary password updated and user notified."));
     }
 
     @GetMapping("/audit-logs")

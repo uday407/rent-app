@@ -1,10 +1,13 @@
 package com.rentapp.service;
 
 import com.rentapp.dto.AuthDTO;
+import com.rentapp.entity.Notification;
+import com.rentapp.entity.PasswordResetToken;
 import com.rentapp.entity.User;
 import com.rentapp.entity.UserPreference;
 import com.rentapp.exception.BadRequestException;
 import com.rentapp.exception.ResourceNotFoundException;
+import com.rentapp.repository.PasswordResetTokenRepository;
 import com.rentapp.repository.UserPreferenceRepository;
 import com.rentapp.repository.UserRepository;
 import com.rentapp.security.JwtTokenProvider;
@@ -17,6 +20,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.time.LocalDateTime;
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -24,10 +33,13 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final UserPreferenceRepository preferenceRepository;
+    private final PasswordResetTokenRepository resetTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtTokenProvider jwtTokenProvider;
     private final AuditAndNotificationService auditService;
+    private final EmailOtpService emailOtpService;
+    private final SecureRandom secureRandom = new SecureRandom();
 
     @Transactional
     public AuthDTO.AuthResponse register(AuthDTO.RegisterRequest request) {
@@ -263,5 +275,121 @@ public class AuthService {
                 .homeState(user.getHomeState())
                 .profileCompleted(Boolean.TRUE.equals(user.getProfileCompleted()))
                 .build();
+    }
+
+    @Transactional
+    public void changePassword(String email, AuthDTO.ChangePasswordRequest req) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        if (!passwordEncoder.matches(req.getCurrentPassword(), user.getPassword())) {
+            throw new BadRequestException("Current password is incorrect");
+        }
+        if (req.getCurrentPassword().equals(req.getNewPassword())) {
+            throw new BadRequestException("New password must be different from current password");
+        }
+        user.setPassword(passwordEncoder.encode(req.getNewPassword()));
+        userRepository.save(user);
+        auditService.notify(user, "Password Updated",
+                "Your account password was changed successfully.", Notification.NotificationType.GENERAL);
+        auditService.logAction(email, user.getRole().name(), "PASSWORD_CHANGED", "User", user.getId(), "User updated password");
+    }
+
+    @Transactional
+    public String requestPasswordReset(String email) {
+        if (!emailOtpService.isConfigured()) {
+            throw new BadRequestException("Email verification is not enabled yet. Please ask Admin to reset your password.");
+        }
+        String normalized = email.trim().toLowerCase();
+        userRepository.findByEmail(normalized).ifPresent(user -> {
+            if (user.getStatus() == User.UserStatus.ACTIVE) {
+                List<PasswordResetToken> previous = resetTokenRepository.findByUserAndUsedFalse(user);
+                for (PasswordResetToken old : previous) old.setUsed(true);
+                resetTokenRepository.saveAll(previous);
+
+                String otp = String.format("%06d", secureRandom.nextInt(1_000_000));
+                PasswordResetToken token = PasswordResetToken.builder()
+                        .user(user)
+                        .otpHash(sha256Hex(otp))
+                        .expiresAt(LocalDateTime.now().plusMinutes(10))
+                        .attempts(0)
+                        .used(false)
+                        .build();
+                resetTokenRepository.save(token);
+                emailOtpService.sendPasswordResetOtp(user.getEmail(), user.getFullName(), otp);
+                auditService.logAction(user.getEmail(), user.getRole().name(),
+                        "PASSWORD_RESET_OTP_SENT", "User", user.getId(), "Sent 6-digit email OTP");
+            }
+        });
+        return "If an account exists for that email, a 6-digit verification code has been sent (valid for 10 minutes).";
+    }
+
+    @Transactional(noRollbackFor = BadRequestException.class)
+    public void resetPasswordWithOtp(AuthDTO.ResetPasswordRequest req) {
+        String normalized = req.getEmail().trim().toLowerCase();
+        User user = userRepository.findByEmail(normalized)
+                .orElseThrow(() -> new BadRequestException("Invalid or expired verification code"));
+
+        PasswordResetToken token = resetTokenRepository.findTopByUserAndUsedFalseOrderByCreatedAtDesc(user)
+                .orElseThrow(() -> new BadRequestException("No active verification code found. Please request a new code."));
+
+        if (token.getExpiresAt().isBefore(LocalDateTime.now())) {
+            token.setUsed(true);
+            resetTokenRepository.save(token);
+            throw new BadRequestException("Verification code has expired. Please request a new 6-digit code.");
+        }
+        if (token.getAttempts() >= 5) {
+            token.setUsed(true);
+            resetTokenRepository.save(token);
+            throw new BadRequestException("Too many incorrect attempts. Please request a new verification code.");
+        }
+
+        byte[] expected = token.getOtpHash().getBytes(StandardCharsets.UTF_8);
+        byte[] actual = sha256Hex(req.getOtp().trim()).getBytes(StandardCharsets.UTF_8);
+        if (!MessageDigest.isEqual(expected, actual)) {
+            token.setAttempts(token.getAttempts() + 1);
+            if (token.getAttempts() >= 5) token.setUsed(true);
+            resetTokenRepository.save(token);
+            throw new BadRequestException("Incorrect verification code. Please check your email and try again.");
+        }
+
+        token.setUsed(true);
+        resetTokenRepository.save(token);
+        user.setPassword(passwordEncoder.encode(req.getNewPassword()));
+        userRepository.save(user);
+        auditService.notify(user, "Password Reset Successful",
+                "Your password was reset after email OTP verification.", Notification.NotificationType.GENERAL);
+        auditService.logAction(user.getEmail(), user.getRole().name(),
+                "PASSWORD_RESET_OTP", "User", user.getId(), "Reset password via email OTP");
+    }
+
+    @Transactional
+    public void adminResetPassword(Long userId, String newPassword, String adminEmail) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        if (user.getRole() == User.Role.ADMIN && !user.getEmail().equalsIgnoreCase(adminEmail)) {
+            throw new BadRequestException("Cannot reset another Admin account password");
+        }
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+        List<PasswordResetToken> open = resetTokenRepository.findByUserAndUsedFalse(user);
+        for (PasswordResetToken t : open) t.setUsed(true);
+        resetTokenRepository.saveAll(open);
+        auditService.notify(user, "Password Reset by Admin",
+                "An administrator set a temporary password for your account. Please change it in Profile after signing in.",
+                Notification.NotificationType.GENERAL);
+        auditService.logAction(adminEmail, "ADMIN", "ADMIN_PASSWORD_RESET", "User", userId,
+                "Admin reset password for " + user.getEmail());
+    }
+
+    private static String sha256Hex(String raw) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] digest = md.digest(raw.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : digest) sb.append(String.format("%02x", b));
+            return sb.toString();
+        } catch (Exception e) {
+            throw new IllegalStateException("SHA-256 unavailable", e);
+        }
     }
 }

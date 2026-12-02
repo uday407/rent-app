@@ -30,11 +30,14 @@ api.interceptors.response.use(
 export const authAPI = {
   register: (data) => api.post('/auth/register', data),
   login: (data) => api.post('/auth/login', data),
+  forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
+  resetPassword: (data) => api.post('/auth/reset-password', data),
 };
 
 export const profileAPI = {
   getMe: () => api.get('/profile/me'),
   updateMe: (data) => api.put('/profile/me', data),
+  changePassword: (data) => api.post('/profile/change-password', data),
 };
 
 export const paymentGatewayAPI = {
@@ -152,6 +155,7 @@ export const adminAPI = {
   agents: () => api.get('/admin/agents'),
   updateUserStatus: (userId, status) => api.patch(`/admin/users/${userId}/status`, null, { params: { status } }),
   verifyAadhaar: (userId, status) => api.patch(`/admin/users/${userId}/verify-aadhaar`, null, { params: { status } }),
+  resetUserPassword: (userId, newPassword) => api.patch(`/admin/users/${userId}/reset-password`, { newPassword }),
   auditLogs: () => api.get('/admin/audit-logs'),
   addListingPhoto: (data) => api.post('/admin/media/listing/add', data),
   removeListingPhoto: (data) => api.post('/admin/media/listing/remove', data),

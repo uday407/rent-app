@@ -177,4 +177,42 @@ public class AuthDTO {
         private Boolean profileCompleted;
         private String createdAt;
     }
+
+    @Data
+    public static class ChangePasswordRequest {
+        @NotBlank(message = "Current password is required")
+        private String currentPassword;
+
+        @NotBlank(message = "New password is required")
+        @Size(min = 6, message = "New password must be at least 6 characters")
+        private String newPassword;
+    }
+
+    @Data
+    public static class ForgotPasswordRequest {
+        @Email(message = "Valid email is required")
+        @NotBlank(message = "Email is required")
+        private String email;
+    }
+
+    @Data
+    public static class ResetPasswordRequest {
+        @Email(message = "Valid email is required")
+        @NotBlank(message = "Email is required")
+        private String email;
+
+        @NotBlank(message = "Verification code (OTP) is required")
+        private String otp;
+
+        @NotBlank(message = "New password is required")
+        @Size(min = 6, message = "New password must be at least 6 characters")
+        private String newPassword;
+    }
+
+    @Data
+    public static class AdminResetPasswordRequest {
+        @NotBlank(message = "New password is required")
+        @Size(min = 6, message = "New password must be at least 6 characters")
+        private String newPassword;
+    }
 }
