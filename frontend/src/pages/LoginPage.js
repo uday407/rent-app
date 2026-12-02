@@ -84,25 +84,50 @@ const LoginPage = () => {
     <div className="rm-auth-bg">
       <div className="rm-auth-orb-left" aria-hidden="true" />
       <div className="rm-auth-orb-right" aria-hidden="true" />
-      <div className="card-3d" style={{ position: 'relative', overflow: 'hidden', background: 'rgba(255,255,255,0.97)', backdropFilter: 'blur(12px)', borderRadius: 20, boxShadow: '0 22px 55px rgba(15,23,42,0.12)', width: 450, maxWidth: '100%', border: '1px solid rgba(217,119,6,0.22)' }}>
-        <TricolorRibbon height={4} />
-        <div style={{ position: 'relative', overflow: 'hidden', background: 'linear-gradient(125deg, #0b1120 0%, #1e3a8a 60%, #9a3412 100%)', padding: '18px 24px 20px', color: '#fff', textAlign: 'center' }}>
-          <HyderabadSkyline opacity={0.22} style={{ height: 76 }} />
-          <div style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, gap: 8 }}>
-            <IndiaPrideBadge compact />
-            <LanguageSelector />
-          </div>
+      <div className="rm-auth-split card-3d">
+        {/* Left Heritage Showcase Panel */}
+        <div className="rm-auth-showcase rm-hero-animated">
+          <HyderabadSkyline opacity={0.22} style={{ height: 115 }} />
           <div style={{ position: 'relative', zIndex: 1 }}>
-            <img src="/app-icon.svg" alt="Roommate Match" style={{ width: 40, height: 40, borderRadius: 11, boxShadow: '0 6px 18px rgba(0,0,0,0.35)' }} />
-            <h1 style={{ margin: '6px 0 3px', fontSize: 23, fontWeight: 800, color: '#fff' }}>
-              {forgotMode ? 'Reset Password' : t('brand')}
-            </h1>
-            <p style={{ margin: 0, color: '#e2e8f0', fontSize: 13 }}>
-              {forgotMode ? 'Verify your email with a 6-digit code to set a new password' : t('loginSubtitle')}
+            <IndiaPrideBadge />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 18 }}>
+              <img src="/app-icon.svg" alt="Roommate Match" style={{ width: 44, height: 44, borderRadius: 12, boxShadow: '0 8px 20px rgba(0,0,0,0.35)' }} />
+              <div>
+                <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, color: '#fff' }}>
+                  {forgotMode ? 'Reset Password' : t('brand')}
+                </h1>
+                <div style={{ fontSize: 12.5, color: '#fde68a', fontWeight: 600 }}>
+                  From Charminar to HITEC City &amp; Across India
+                </div>
+              </div>
+            </div>
+            <p style={{ margin: '14px 0 0', color: '#e2e8f0', fontSize: 13.5, lineHeight: 1.55 }}>
+              Verified shared flats, PG beds, smart compatibility matching &amp; zero-fee Direct UPI — crafted with pride in Hyderabad.
             </p>
           </div>
+
+          <div className="rm-showcase-list" style={{ position: 'relative', zIndex: 1, display: 'grid', gap: 9, marginTop: 20 }}>
+            <div className="rm-showcase-item"><span>🛡️</span><span><strong>Dual-Verified Stays:</strong> Field Agent inspection + Admin approval</span></div>
+            <div className="rm-showcase-item"><span>⚡</span><span><strong>15-Min Bed Hold + 0% Direct UPI:</strong> Instant QR &amp; 24h UTR lock</span></div>
+            <div className="rm-showcase-item"><span>🌐</span><span><strong>5 Languages &amp; Privacy Lock:</strong> Aadhaar last-4 &amp; mutual chat</span></div>
+          </div>
         </div>
-        <div style={{ padding: '24px 32px 30px' }}>
+
+        {/* Right Form Panel */}
+        <div style={{ position: 'relative', display: 'flex', flexDirection: 'column' }}>
+          <TricolorRibbon height={4} />
+          <div style={{ padding: '24px 32px 30px', flex: 1 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, gap: 8 }}>
+              <div>
+                <div style={{ fontSize: 19, fontWeight: 800, color: '#0f172a' }}>
+                  {forgotMode ? '🔐 Recover Your Account' : '👋 Welcome Back'}
+                </div>
+                <div style={{ fontSize: 12.5, color: '#64748b', marginTop: 2 }}>
+                  {forgotMode ? 'Verify your email with a 6-digit code' : t('loginSubtitle')}
+                </div>
+              </div>
+              <LanguageSelector />
+            </div>
 
         {error && (
           <div style={{ background: '#fef2f2', color: '#991b1b', padding: '10px 14px', borderRadius: 8, marginBottom: 16, fontSize: 13.5, border: '1px solid #fecaca' }}>
@@ -248,6 +273,7 @@ const LoginPage = () => {
           {' • '}
           <Link to="/refund-policy" style={{ color: '#64748b' }}>Refund Policy</Link>
         </div>
+          </div>
         </div>
       </div>
     </div>

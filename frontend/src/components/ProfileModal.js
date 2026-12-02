@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { profileAPI, operationsAPI, resolveMediaUrl } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { uiStyles } from './AppShell';
+import { TricolorRibbon } from './HeritageMotifs';
 
 const ProfileModal = ({ open, onClose }) => {
   const { updateLocalUser } = useAuth();
@@ -70,14 +71,16 @@ const ProfileModal = ({ open, onClose }) => {
   };
 
   return (
-    <div style={{
+    <div className="rm-modal-backdrop" style={{
       position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)',
       display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200, padding: 16
     }}>
-      <div style={{
-        background: '#fff', borderRadius: 16, width: 620, maxWidth: '100%', maxHeight: '90vh',
-        overflowY: 'auto', padding: 26, boxShadow: '0 24px 60px rgba(15,23,42,0.28)'
+      <div className="rm-modal-card" style={{
+        background: '#fff', borderRadius: 18, width: 620, maxWidth: '100%', maxHeight: '90vh',
+        overflowY: 'auto', overflowX: 'hidden', boxShadow: '0 24px 60px rgba(15,23,42,0.28)'
       }}>
+        <TricolorRibbon />
+        <div style={{ padding: 26 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
           <div>
             <h2 style={{ margin: 0, fontSize: 20 }}>👤 Customize My Profile</h2>
@@ -323,6 +326,7 @@ const ProfileModal = ({ open, onClose }) => {
             </div>
           </form>
         )}
+        </div>
       </div>
     </div>
   );

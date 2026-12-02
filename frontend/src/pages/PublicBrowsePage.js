@@ -122,11 +122,11 @@ const PublicBrowsePage = () => {
 
       <div className="rm-shell rm-tab-stage">
         {/* Deccan & Indian Heritage Animated Hero Section */}
-        <div style={{
+        <div className="rm-hero-animated" style={{
           ...uiStyles.card,
           position: 'relative',
           overflow: 'hidden',
-          background: 'linear-gradient(128deg, #0b1120 0%, #1e3a8a 46%, #312e81 74%, #9a3412 100%)',
+          background: 'linear-gradient(128deg, #0b1120 0%, #1e3a8a 42%, #312e81 70%, #9a3412 100%)',
           border: '1px solid rgba(251, 191, 36, 0.35)',
           boxShadow: '0 18px 42px rgba(15, 23, 42, 0.2)',
           color: '#fff',
@@ -244,6 +244,28 @@ const PublicBrowsePage = () => {
           </div>
         </div>
 
+        {/* 4-Card Interactive Trust Showcase */}
+        <div className="rm-highlight-grid rm-stagger">
+          {[
+            { icon: '🛡️', title: '100% Field Verified', desc: 'Checked in person by Field Agents + Admin approved', color: '#1d4ed8', bg: '#eff6ff' },
+            { icon: '⚡', title: '15-Min Bed Lock', desc: 'Database-locked individual beds prevent double booking', color: '#d97706', bg: '#fffbeb' },
+            { icon: '📱', title: '0% Direct UPI QR', desc: 'Pay Landlord UPI directly + 24h UTR verification lock', color: '#16a34a', bg: '#ecfdf5' },
+            { icon: '🤝', title: 'Privacy-First Match', desc: 'Compatibility score first; contacts stay hidden until accept', color: '#7c3aed', bg: '#f5f3ff' },
+          ].map((item) => (
+            <div key={item.title} className="rm-highlight-card" style={{ borderLeft: `4px solid ${item.color}` }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span style={{ width: 36, height: 36, borderRadius: 10, background: item.bg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 }}>
+                  {item.icon}
+                </span>
+                <div>
+                  <div style={{ fontWeight: 800, fontSize: 13.5, color: '#0f172a' }}>{item.title}</div>
+                  <div style={{ fontSize: 12, color: '#475569', marginTop: 2 }}>{item.desc}</div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
         {aiSummary && (
           <div style={{ ...uiStyles.card, background: '#eff6ff', border: '1px solid #bfdbfe', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '12px 18px' }}>
             <div style={{ fontSize: 13.5, color: '#1e3a8a' }}>
@@ -266,15 +288,26 @@ const PublicBrowsePage = () => {
         )}
 
         <div className="rm-stagger" style={uiStyles.grid}>
+          {rankedItems.length === 0 && !loading && (
+            <div className="rm-empty-box" style={{ gridColumn: '1 / -1' }}>
+              <div style={{ fontSize: 30, marginBottom: 6 }}>🏡</div>
+              <strong>No approved properties match this filter yet</strong>
+              <div style={{ marginTop: 4, fontSize: 12.5 }}>Try clearing filters or selecting a popular Hyderabad hub above.</div>
+            </div>
+          )}
           {rankedItems.map(({ property: p, matchScore, fairPriceTag, matchReasons }) => {
             const fp = fairPriceBadge(fairPriceTag);
             const isSaved = savedIds.includes(p.id);
             const inCompare = compareIds.includes(p.id);
             return (
-              <div key={p.id} className="card-3d" style={{ ...uiStyles.card, display: 'flex', flexDirection: 'column', marginBottom: 0 }}>
+              <div key={p.id} className="card-3d rm-prop-card" style={{ ...uiStyles.card, display: 'flex', flexDirection: 'column', marginBottom: 0 }}>
                 {p.coverPhotoUrl && (
-                  <div style={{ overflow: 'hidden', borderRadius: 10, marginBottom: 10 }}>
-                    <img className="pan-360-img" src={resolveMediaUrl(p.coverPhotoUrl)} alt={p.name} style={{ width: '100%', height: 155, objectFit: 'cover', display: 'block' }} />
+                  <div className="rm-photo-stage">
+                    <img className="pan-360-img" src={resolveMediaUrl(p.coverPhotoUrl)} alt={p.name} style={{ width: '100%', height: 165, objectFit: 'cover', display: 'block' }} />
+                    {p.minRent && <span className="rm-photo-price">From ₹{p.minRent}/mo</span>}
+                    <span className="rm-photo-status" style={p.totalBeds > 0 && p.availableBeds === 0 ? { background: 'rgba(220, 38, 38, 0.92)' } : undefined}>
+                      {p.totalBeds > 0 && p.availableBeds === 0 ? 'FULL' : `${p.availableBeds || 0} BEDS OPEN`}
+                    </span>
                   </div>
                 )}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>

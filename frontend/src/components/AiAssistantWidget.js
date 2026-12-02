@@ -49,12 +49,12 @@ const AiAssistantWidget = () => {
   return (
     <>
       {open && (
-        <div className="rm-ai-drawer" style={{
-          background: '#fff', borderRadius: 16, border: '1px solid #cbd5e1',
-          boxShadow: '0 22px 60px rgba(15,23,42,0.22)', display: 'flex', flexDirection: 'column',
+        <div className="rm-ai-drawer rm-modal-card" style={{
+          background: '#fff', borderRadius: 18, border: '1px solid rgba(217,119,6,0.3)',
+          boxShadow: '0 22px 60px rgba(15,23,42,0.26)', display: 'flex', flexDirection: 'column',
           overflow: 'hidden'
         }}>
-          <div style={{ background: 'linear-gradient(120deg, #4338ca, #1d4ed8)', color: '#fff', padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div className="rm-hero-animated" style={{ background: 'linear-gradient(125deg, #0b1120 0%, #4338ca 55%, #9a3412 100%)', color: '#fff', padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
               <div style={{ fontWeight: 800, fontSize: 14.5 }}>✨ AI Rental Concierge</div>
               <div style={{ fontSize: 11, opacity: 0.85 }}>Instant search, pricing & lease help</div>

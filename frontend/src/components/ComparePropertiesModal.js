@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { aiAPI } from '../services/api';
 import { uiStyles } from './AppShell';
+import { TricolorRibbon } from './HeritageMotifs';
 
 const ComparePropertiesModal = ({ open, propertyIds, onClose }) => {
   const [data, setData] = useState(null);
@@ -18,14 +19,16 @@ const ComparePropertiesModal = ({ open, propertyIds, onClose }) => {
   if (!open) return null;
 
   return (
-    <div style={{
+    <div className="rm-modal-backdrop" style={{
       position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.65)',
       display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 240, padding: 16
     }}>
-      <div style={{
+      <div className="rm-modal-card" style={{
         background: '#fff', borderRadius: 18, width: 860, maxWidth: '100%', maxHeight: '90vh',
-        overflowY: 'auto', padding: 24, boxShadow: '0 24px 70px rgba(15,23,42,0.35)'
+        overflowY: 'auto', boxShadow: '0 24px 70px rgba(15,23,42,0.35)'
       }}>
+        <TricolorRibbon />
+        <div style={{ padding: 24 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
           <div>
             <h2 style={{ margin: 0, fontSize: 20 }}>⚖️ Side-by-Side AI Property Comparison</h2>
@@ -70,6 +73,7 @@ const ComparePropertiesModal = ({ open, propertyIds, onClose }) => {
             </div>
           </>
         )}
+        </div>
       </div>
     </div>
   );

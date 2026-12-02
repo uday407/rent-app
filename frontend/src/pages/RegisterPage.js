@@ -6,12 +6,6 @@ import { uiStyles } from '../components/AppShell';
 import LanguageSelector from '../components/LanguageSelector';
 import { TricolorRibbon, IndiaPrideBadge, HyderabadSkyline } from '../components/HeritageMotifs';
 
-const ROLES = [
-  { value: 'TENANT', label: 'Tenant — Find Verified Rooms, Beds & Roommates' },
-  { value: 'LANDLORD', label: 'Landlord — List Properties & Receive Rent/Deposits' },
-  { value: 'FIELD_AGENT', label: 'Field Agent — Verify Properties & Manage Audits' },
-];
-
 const RegisterPage = () => {
   const { register } = useAuth();
   const { t } = useLanguage();
@@ -96,27 +90,47 @@ const RegisterPage = () => {
     <div className="rm-auth-bg">
       <div className="rm-auth-orb-left" aria-hidden="true" />
       <div className="rm-auth-orb-right" aria-hidden="true" />
-      <div className="card-3d" style={{ position: 'relative', overflow: 'hidden', background: 'rgba(255,255,255,0.97)', backdropFilter: 'blur(12px)', borderRadius: 20, boxShadow: '0 22px 55px rgba(15,23,42,0.12)', width: 590, maxWidth: '100%', border: '1px solid rgba(217,119,6,0.22)' }}>
-        <TricolorRibbon height={4} />
-        <div style={{ position: 'relative', overflow: 'hidden', background: 'linear-gradient(125deg, #0b1120 0%, #1e3a8a 58%, #9a3412 100%)', padding: '16px 24px 18px', color: '#fff', textAlign: 'center' }}>
-          <HyderabadSkyline opacity={0.22} style={{ height: 74 }} />
-          <div style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 8 }}>
-            <IndiaPrideBadge compact />
-            <LanguageSelector />
-          </div>
+      <div className="rm-auth-split card-3d" style={{ width: 1020 }}>
+        {/* Left Heritage Showcase Panel */}
+        <div className="rm-auth-showcase rm-hero-animated">
+          <HyderabadSkyline opacity={0.22} style={{ height: 120 }} />
           <div style={{ position: 'relative', zIndex: 1 }}>
-            <img src="/app-icon.svg" alt="Roommate Match" style={{ width: 36, height: 36, borderRadius: 10, boxShadow: '0 6px 16px rgba(0,0,0,0.3)' }} />
-            <h2 style={{ margin: '5px 0 3px', fontSize: 22, fontWeight: 800, color: '#fff' }}>{t('createAccount')}</h2>
-            <p style={{ margin: 0, color: '#e2e8f0', fontSize: 13 }}>
-              Step {step} of 2 — {step === 1 ? 'Basic Info & Role' : `${form.role.replace('_', ' ')} Profile & Preferences`}
-            </p>
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 10 }}>
-              <div style={{ height: 5, width: 92, borderRadius: 99, background: '#f59e0b', transition: 'all 0.3s ease' }} />
-              <div style={{ height: 5, width: 92, borderRadius: 99, background: step === 2 ? '#22c55e' : 'rgba(255,255,255,0.28)', transition: 'all 0.3s ease' }} />
+            <IndiaPrideBadge />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 16 }}>
+              <img src="/app-icon.svg" alt="Roommate Match" style={{ width: 42, height: 42, borderRadius: 11, boxShadow: '0 8px 20px rgba(0,0,0,0.35)' }} />
+              <div>
+                <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: '#fff' }}>{t('createAccount')}</h2>
+                <div style={{ fontSize: 12.5, color: '#fde68a', fontWeight: 600 }}>
+                  Step {step} of 2 — {step === 1 ? 'Choose Role & Details' : 'Tailored Preferences'}
+                </div>
+              </div>
             </div>
+            <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+              <div style={{ height: 5, width: 88, borderRadius: 99, background: '#f59e0b', transition: 'all 0.3s ease' }} />
+              <div style={{ height: 5, width: 88, borderRadius: 99, background: step === 2 ? '#22c55e' : 'rgba(255,255,255,0.28)', transition: 'all 0.3s ease' }} />
+            </div>
+            <p style={{ margin: '14px 0 0', color: '#e2e8f0', fontSize: 13.2, lineHeight: 1.55 }}>
+              Join students, IT professionals, PG owners &amp; verifiers in Hyderabad and across India in 60 seconds.
+            </p>
+          </div>
+
+          <div className="rm-showcase-list" style={{ position: 'relative', zIndex: 1, display: 'grid', gap: 9, marginTop: 18 }}>
+            <div className="rm-showcase-item"><span>🛏️</span><span><strong>Tenants:</strong> Find verified beds &amp; compatible roommates safely</span></div>
+            <div className="rm-showcase-item"><span>🏢</span><span><strong>Landlords:</strong> Receive 0% Direct UPI rent &amp; digital leases</span></div>
+            <div className="rm-showcase-item"><span>📸</span><span><strong>Agents:</strong> Earn trust by auditing homes &amp; inspection proofs</span></div>
           </div>
         </div>
-        <div style={{ padding: '24px 30px 30px' }}>
+
+        {/* Right Multi-Step Form Panel */}
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <TricolorRibbon height={4} />
+          <div style={{ padding: '22px 28px 28px', flex: 1 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, gap: 8 }}>
+              <div style={{ fontSize: 16, fontWeight: 800, color: '#0f172a' }}>
+                {step === 1 ? '✨ Step 1: Who Are You?' : `✨ Step 2: ${form.role.replace('_', ' ')} Setup`}
+              </div>
+              <LanguageSelector />
+            </div>
 
         {error && (
           <div style={{ background: '#fef2f2', color: '#991b1b', padding: '10px 14px', borderRadius: 8, marginBottom: 16, fontSize: 13.5, border: '1px solid #fecaca' }}>
@@ -126,10 +140,25 @@ const RegisterPage = () => {
 
         {step === 1 ? (
           <form onSubmit={goNext}>
-            <label style={{ fontSize: 12.5, fontWeight: 600 }}>Register As</label>
-            <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} style={uiStyles.input}>
-              {ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-            </select>
+            <label style={{ fontSize: 12.5, fontWeight: 700, color: '#0f172a' }}>Select Your Role *</label>
+            <div className="rm-role-grid">
+              {[
+                { value: 'TENANT', icon: '🛏️', title: 'Tenant', sub: 'Find beds & roommates' },
+                { value: 'LANDLORD', icon: '🏢', title: 'Landlord', sub: 'List PG / flats & collect UPI' },
+                { value: 'FIELD_AGENT', icon: '🛡️', title: 'Field Agent', sub: 'Verify homes & audits' },
+              ].map((rc) => (
+                <button
+                  key={rc.value}
+                  type="button"
+                  className={`rm-role-card ${form.role === rc.value ? 'active' : ''}`}
+                  onClick={() => setForm({ ...form, role: rc.value })}
+                >
+                  <span style={{ fontSize: 20 }}>{rc.icon}</span>
+                  <span style={{ fontWeight: 800, fontSize: 12.5 }}>{rc.title}</span>
+                  <span style={{ fontSize: 10.5, color: '#64748b', lineHeight: 1.2 }}>{rc.sub}</span>
+                </button>
+              ))}
+            </div>
 
             <div className="rm-grid-2" style={{ gap: 10 }}>
               <div>
@@ -379,6 +408,7 @@ const RegisterPage = () => {
         <p style={{ textAlign: 'center', marginTop: 16, fontSize: 13.5, color: '#475569' }}>
           Already have an account? <Link to="/login" style={{ color: '#1d4ed8', fontWeight: 600 }}>Sign In</Link>
         </p>
+          </div>
         </div>
       </div>
     </div>

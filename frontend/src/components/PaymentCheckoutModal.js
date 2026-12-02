@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { paymentGatewayAPI } from '../services/api';
 import { uiStyles } from './AppShell';
+import { TricolorRibbon } from './HeritageMotifs';
 
 const loadRazorpayScript = () => new Promise((resolve) => {
   if (window.Razorpay) return resolve(true);
@@ -152,16 +153,17 @@ const PaymentCheckoutModal = ({ open, orderRequest, onClose, onSuccess }) => {
   };
 
   return (
-    <div style={{
+    <div className="rm-modal-backdrop" style={{
       position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)',
       display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 250, padding: 16
     }}>
-      <div style={{
+      <div className="rm-modal-card" style={{
         background: '#fff', borderRadius: 18, width: 520, maxWidth: '100%', maxHeight: '92vh',
         overflowY: 'auto', boxShadow: '0 24px 70px rgba(15,23,42,0.35)'
       }}>
+        <TricolorRibbon />
         {/* Gateway Header */}
-        <div style={{ background: 'linear-gradient(125deg, #0f172a, #1d4ed8)', color: '#fff', padding: '18px 22px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div className="rm-hero-animated" style={{ background: 'linear-gradient(125deg, #0b1120 0%, #1d4ed8 60%, #9a3412 100%)', color: '#fff', padding: '18px 22px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: 1, opacity: 0.85 }}>
               🔒 {order?.gatewayMode === 'RAZORPAY' ? 'Razorpay Secure Checkout' : 'Payment Checkout (0% Direct UPI / Gateway)'}

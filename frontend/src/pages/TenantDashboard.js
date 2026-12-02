@@ -506,7 +506,7 @@ const TenantDashboard = () => {
       {/* TAB 1: SEARCH & PROPERTY PASSPORT */}
       {tab === 'search' && (
         <div>
-          <div style={{ ...uiStyles.card, position: 'relative', overflow: 'hidden', background: 'linear-gradient(125deg, #0b1120 0%, #1d4ed8 58%, #9a3412 100%)', color: '#fff', padding: 20, border: '1px solid rgba(251,191,36,0.3)' }}>
+          <div className="rm-hero-animated" style={{ ...uiStyles.card, position: 'relative', overflow: 'hidden', background: 'linear-gradient(125deg, #0b1120 0%, #1d4ed8 58%, #9a3412 100%)', color: '#fff', padding: 20, border: '1px solid rgba(251,191,36,0.3)' }}>
             <HyderabadSkyline opacity={0.18} style={{ height: 84 }} />
             <div style={{ position: 'relative', zIndex: 1 }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: '#fde68a', marginBottom: 6 }}>🇮🇳 HYDERABAD &amp; PAN-INDIA • ✨ AI NATURAL-LANGUAGE PROPERTY SEARCH</div>
@@ -564,16 +564,26 @@ const TenantDashboard = () => {
           )}
 
           <div className="rm-stagger" style={uiStyles.grid}>
-            {properties.length === 0 && <p style={{ color: '#64748b' }}>No approved properties match your filters.</p>}
+            {properties.length === 0 && (
+              <div className="rm-empty-box" style={{ gridColumn: '1 / -1' }}>
+                <div style={{ fontSize: 28, marginBottom: 6 }}>🏡</div>
+                <strong>No approved properties match your filters</strong>
+                <div style={{ marginTop: 4, fontSize: 12.5 }}>Try clearing City/Area/Rent filters to explore verified homes.</div>
+              </div>
+            )}
             {properties.map((p) => {
               const aiItem = aiSearchMeta.rankedMap[p.id];
               const isSaved = savedIds.includes(p.id);
               const isCompared = compareIds.includes(p.id);
               return (
-                <div key={p.id} className="card-3d" style={{ ...uiStyles.card, display: 'flex', flexDirection: 'column', marginBottom: 0 }}>
+                <div key={p.id} className="card-3d rm-prop-card" style={{ ...uiStyles.card, display: 'flex', flexDirection: 'column', marginBottom: 0 }}>
                   {p.coverPhotoUrl && (
-                    <div style={{ overflow: 'hidden', borderRadius: 10, marginBottom: 10 }}>
-                      <img className="pan-360-img" src={resolveMediaUrl(p.coverPhotoUrl)} alt={p.name} style={{ width: '100%', height: 155, objectFit: 'cover', display: 'block' }} />
+                    <div className="rm-photo-stage">
+                      <img className="pan-360-img" src={resolveMediaUrl(p.coverPhotoUrl)} alt={p.name} style={{ width: '100%', height: 162, objectFit: 'cover', display: 'block' }} />
+                      {p.minRent && <span className="rm-photo-price">From ₹{p.minRent}/mo</span>}
+                      <span className="rm-photo-status" style={p.totalBeds > 0 && p.availableBeds === 0 ? { background: 'rgba(220, 38, 38, 0.92)' } : undefined}>
+                        {p.totalBeds > 0 && p.availableBeds === 0 ? 'FULL' : `${p.availableBeds || 0} BEDS OPEN`}
+                      </span>
                     </div>
                   )}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6 }}>
