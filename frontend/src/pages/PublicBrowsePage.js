@@ -153,7 +153,7 @@ const PublicBrowsePage = () => {
                 <option value="SOUTH">South Facing</option>
               </select>
               <select value={genderPreference} onChange={(e) => setGenderPreference(e.target.value)} style={{ ...uiStyles.input, width: 144, height: 38, marginBottom: 0, padding: '7px 10px', color: '#0f172a' }}>
-                <option value="">Any Residents</option>
+                <option value="">Residents</option>
                 <option value="CO_ED">Co-Ed</option>
                 <option value="BOYS_ONLY">Boys Only</option>
                 <option value="GIRLS_ONLY">Girls Only</option>

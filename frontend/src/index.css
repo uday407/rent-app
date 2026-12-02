@@ -354,7 +354,10 @@ html, body {
   .card-3d:hover {
     transform: none;
   }
-  input, select, textarea {
+  input, textarea {
     font-size: 16px !important;
+  }
+  select {
+    font-size: 14px !important;
   }
 }
