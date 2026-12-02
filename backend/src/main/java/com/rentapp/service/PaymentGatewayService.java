@@ -42,6 +42,7 @@ public class PaymentGatewayService {
     private final AuditAndNotificationService auditService;
     private final ObjectMapper objectMapper;
     private final PropertySearchCache propertySearchCache;
+    private final EmailOtpService emailOtpService;
 
     @Value("${app.payment.mode:HYBRID}")
     private String paymentMode;
@@ -244,6 +245,34 @@ public class PaymentGatewayService {
         auditService.logAction(userEmail, "TENANT",
                 "DIRECT_UPI_SUBMITTED", "PaymentTransaction", saved.getId(),
                 "Amount ₹" + tx.getAmount() + " | UTR: " + utr);
+
+        String payeeLabel = tx.getPayee().getBusinessName() != null ? tx.getPayee().getBusinessName() : tx.getPayee().getFullName();
+        String amtStr = tx.getAmount().stripTrailingZeros().toPlainString();
+        emailOtpService.sendPaymentReceiptEmail(
+                tx.getPayer().getEmail(),
+                tx.getPayer().getFullName(),
+                saved.getReceiptNumber(),
+                saved.getOrderId(),
+                amtStr,
+                payeeLabel,
+                saved.getDescription(),
+                "DIRECT_UPI (" + saved.getPayerDetail() + ")",
+                utr,
+                "PENDING_VERIFICATION (Hold Extended 24h)",
+                LocalDateTime.now().withNano(0).toString().replace('T', ' ')
+        );
+        emailOtpService.sendLandlordPaymentEmail(
+                tx.getPayee().getEmail(),
+                payeeLabel,
+                tx.getPayer().getFullName(),
+                saved.getReceiptNumber(),
+                amtStr,
+                saved.getDescription(),
+                "DIRECT_UPI",
+                utr,
+                true
+        );
+
         return toResponse(saved);
     }
 
@@ -275,6 +304,20 @@ public class PaymentGatewayService {
                     "Direct UPI Verification Rejected",
                     "Landlord could not verify UTR " + tx.getGatewayPaymentId() + " for ₹" + tx.getAmount() + ".",
                     Notification.NotificationType.RENT_DUE);
+            String payeeLabel = tx.getPayee().getBusinessName() != null ? tx.getPayee().getBusinessName() : tx.getPayee().getFullName();
+            emailOtpService.sendPaymentReceiptEmail(
+                    tx.getPayer().getEmail(),
+                    tx.getPayer().getFullName(),
+                    saved.getReceiptNumber(),
+                    saved.getOrderId(),
+                    tx.getAmount().stripTrailingZeros().toPlainString(),
+                    payeeLabel,
+                    saved.getDescription(),
+                    "DIRECT_UPI",
+                    tx.getGatewayPaymentId(),
+                    "REJECTED (Verify UTR & Retry)",
+                    LocalDateTime.now().withNano(0).toString().replace('T', ' ')
+            );
             return toResponse(saved);
         }
     }
@@ -383,6 +426,39 @@ public class PaymentGatewayService {
                     "GATEWAY_DEPOSIT_PAID", "Booking", booking.getId(),
                     "Deposit ₹" + tx.getAmount() + " via " + tx.getGatewayMode() + " (" + tx.getReceiptNumber() + ")");
         }
+
+        String payeeLabel = tx.getPayee().getBusinessName() != null ? tx.getPayee().getBusinessName() : tx.getPayee().getFullName();
+        String amtStr = tx.getAmount().stripTrailingZeros().toPlainString();
+        String methodLabel = (tx.getPaymentMethod() != null ? tx.getPaymentMethod() : tx.getGatewayMode())
+                + (tx.getPayerDetail() != null && !tx.getPayerDetail().isBlank() ? " • " + tx.getPayerDetail() : "");
+        String paidTime = tx.getPaidAt() != null
+                ? tx.getPaidAt().withNano(0).toString().replace('T', ' ')
+                : LocalDateTime.now().withNano(0).toString().replace('T', ' ');
+
+        emailOtpService.sendPaymentReceiptEmail(
+                tx.getPayer().getEmail(),
+                tx.getPayer().getFullName(),
+                tx.getReceiptNumber(),
+                tx.getOrderId(),
+                amtStr,
+                payeeLabel,
+                tx.getDescription(),
+                methodLabel,
+                tx.getGatewayPaymentId(),
+                "PAID / VERIFIED",
+                paidTime
+        );
+        emailOtpService.sendLandlordPaymentEmail(
+                tx.getPayee().getEmail(),
+                payeeLabel,
+                tx.getPayer().getFullName(),
+                tx.getReceiptNumber(),
+                amtStr,
+                tx.getDescription(),
+                methodLabel,
+                tx.getGatewayPaymentId(),
+                false
+        );
     }
 
     @Transactional(readOnly = true)
@@ -502,6 +578,7 @@ public class PaymentGatewayService {
                 .purpose(tx.getPurpose().name())
                 .referenceId(tx.getReferenceId())
                 .payerName(tx.getPayer().getFullName())
+                .payerEmail(tx.getPayer().getEmail())
                 .payeeName(tx.getPayee().getBusinessName() != null ? tx.getPayee().getBusinessName() : tx.getPayee().getFullName())
                 .payeeUpiId(tx.getPayee().getUpiId())
                 .amount(tx.getAmount())

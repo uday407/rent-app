@@ -93,6 +93,7 @@ public class PaymentGatewayDTO {
         private String purpose;
         private Long referenceId;
         private String payerName;
+        private String payerEmail;
         private String payeeName;
         private String payeeUpiId;
         private BigDecimal amount;

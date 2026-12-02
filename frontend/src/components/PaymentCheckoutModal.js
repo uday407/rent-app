@@ -3,6 +3,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { paymentGatewayAPI } from '../services/api';
 import { uiStyles } from './AppShell';
 import { TricolorRibbon } from './HeritageMotifs';
+import { formatPaymentMethodLabel, formatReceiptDate, printPaymentReceipt } from '../utils/receiptPrinter';
 
 const loadRazorpayScript = () => new Promise((resolve) => {
   if (window.Razorpay) return resolve(true);
@@ -188,26 +189,48 @@ const PaymentCheckoutModal = ({ open, orderRequest, onClose, onSuccess }) => {
           {loading && !order && <p style={{ color: '#64748b' }}>Creating payment order...</p>}
 
           {receipt ? (
-            <div style={{ textAlign: 'center', padding: '10px 4px' }}>
-              <div style={{ fontSize: 46 }}>{receipt.status === 'PENDING_VERIFICATION' ? '⏳' : '✅'}</div>
-              <h3 style={{ margin: '8px 0 4px', color: receipt.status === 'PENDING_VERIFICATION' ? '#92400e' : '#166534' }}>
+            <div style={{ textAlign: 'center', padding: '6px 2px' }}>
+              <div style={{ fontSize: 42 }}>{receipt.status === 'PENDING_VERIFICATION' ? '⏳' : '✅'}</div>
+              <h3 style={{ margin: '6px 0 4px', color: receipt.status === 'PENDING_VERIFICATION' ? '#92400e' : '#166534' }}>
                 {receipt.status === 'PENDING_VERIFICATION' ? 'UTR Submitted for Verification!' : 'Payment Successful!'}
               </h3>
-              <p style={{ fontSize: 13, color: '#475569', margin: '0 0 16px' }}>
+              <p style={{ fontSize: 13, color: '#475569', margin: '0 0 14px' }}>
                 {receipt.status === 'PENDING_VERIFICATION'
-                  ? `Landlord (${receipt.payeeName}) has been notified to verify ₹${receipt.amount} in their PhonePe/GPay app.`
+                  ? `Landlord (${receipt.payeeName}) has been alerted via app & email to verify ₹${receipt.amount}.`
                   : <>Paid <strong>₹{receipt.amount}</strong> to <strong>{receipt.payeeName}</strong></>}
               </p>
-              <div style={{ background: '#f8fafc', border: '1px dashed #cbd5e1', borderRadius: 10, padding: 14, textAlign: 'left', fontSize: 12.5, lineHeight: 1.7 }}>
-                <div><strong>Reference / Receipt:</strong> {receipt.receiptNumber}</div>
-                <div><strong>UTR / Payment ID:</strong> {receipt.gatewayPaymentId}</div>
-                <div><strong>Order ID:</strong> {receipt.orderId}</div>
-                <div><strong>Method:</strong> {receipt.paymentMethod} ({receipt.payerDetail})</div>
-                <div><strong>Status:</strong> {receipt.status}</div>
+
+              {/* Clean Official Receipt Preview Card */}
+              <div style={{ border: '1px solid #cbd5e1', borderRadius: 12, overflow: 'hidden', textAlign: 'left', background: '#fff' }}>
+                <div style={{ height: 4, background: 'linear-gradient(90deg, #ff9933, #1d4ed8, #138808)' }} />
+                <div style={{ background: '#0f172a', color: '#fff', padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: 11.5, fontWeight: 700, color: '#fde68a' }}>🧾 OFFICIAL DIGITAL RECEIPT</span>
+                  <strong style={{ fontSize: 16 }}>₹{receipt.amount}</strong>
+                </div>
+                <div style={{ padding: 13, fontSize: 12.5, lineHeight: 1.65, background: '#f8fafc' }}>
+                  <div><strong>Receipt / Ref:</strong> {receipt.receiptNumber || receipt.orderId}</div>
+                  <div><strong>Date &amp; Time:</strong> {formatReceiptDate(receipt.paidAt || receipt.createdAt)}</div>
+                  <div><strong>Paid By:</strong> {receipt.payerName}{receipt.payerEmail ? ` (${receipt.payerEmail})` : ''}</div>
+                  <div><strong>Paid To:</strong> {receipt.payeeName}{receipt.payeeUpiId ? ` • ${receipt.payeeUpiId}` : ''}</div>
+                  {receipt.description && <div><strong>For:</strong> {receipt.description}</div>}
+                  <div><strong>Method:</strong> {formatPaymentMethodLabel(receipt)}</div>
+                  {receipt.gatewayPaymentId && <div><strong>UTR / Payment ID:</strong> {receipt.gatewayPaymentId}</div>}
+                  <div><strong>Order ID:</strong> {receipt.orderId}</div>
+                  <div><strong>Status:</strong> <strong style={{ color: receipt.status === 'PENDING_VERIFICATION' ? '#b45309' : '#166534' }}>{receipt.status.replace('_', ' ')}</strong></div>
+                </div>
               </div>
-              <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 18 }}>
-                <button onClick={() => window.print()} style={uiStyles.btnSecondary}>🖨️ Print Receipt</button>
-                <button onClick={onClose} style={uiStyles.btnPrimary}>Done</button>
+
+              {receipt.payerEmail && (
+                <div style={{ marginTop: 10, fontSize: 11.8, color: '#1e40af', background: '#eff6ff', border: '1px solid #bfdbfe', padding: '7px 10px', borderRadius: 8 }}>
+                  📧 Receipt copy emailed to <strong>{receipt.payerEmail}</strong> (when email service is active)
+                </div>
+              )}
+
+              <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 16, flexWrap: 'wrap' }}>
+                <button type="button" className="btn-3d" onClick={() => printPaymentReceipt(receipt)} style={uiStyles.btnSecondary}>
+                  🖨️ Print / Save PDF Receipt
+                </button>
+                <button type="button" className="btn-3d" onClick={onClose} style={uiStyles.btnPrimary}>Done</button>
               </div>
             </div>
           ) : order && (

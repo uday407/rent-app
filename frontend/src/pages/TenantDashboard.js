@@ -7,6 +7,7 @@ import PaymentCheckoutModal from '../components/PaymentCheckoutModal';
 import PropertyMapCard from '../components/PropertyMapCard';
 import ComparePropertiesModal from '../components/ComparePropertiesModal';
 import { HyderabadSkyline, PropertyCoverStage, PropertySkeletonGrid } from '../components/HeritageMotifs';
+import { printPaymentReceipt } from '../utils/receiptPrinter';
 
 const TenantDashboard = () => {
   const { user } = useAuth();
@@ -1117,7 +1118,17 @@ const TenantDashboard = () => {
                   <strong>{tx.receiptNumber || tx.orderId}</strong> — ₹{tx.amount} ({tx.purpose.replace('_', ' ')})
                   <div style={{ fontSize: 12, color: '#64748b' }}>{tx.description} • {tx.paymentMethod || tx.gatewayMode} {tx.payerDetail ? `(${tx.payerDetail})` : ''}</div>
                 </div>
-                <span style={statusStyle(tx.status === 'SUCCESS' ? 'PAID' : tx.status)}>{tx.status}</span>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <span style={statusStyle(tx.status === 'SUCCESS' ? 'PAID' : tx.status)}>{tx.status.replace('_', ' ')}</span>
+                  <button
+                    type="button"
+                    onClick={() => printPaymentReceipt(tx)}
+                    style={{ ...uiStyles.btnSecondary, padding: '5px 10px', fontSize: 11.5 }}
+                    title="Print or Save PDF Receipt"
+                  >
+                    🖨️ Receipt
+                  </button>
+                </div>
               </div>
             ))}
           </div>

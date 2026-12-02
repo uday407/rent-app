@@ -3,6 +3,7 @@ import { propertyAPI, roomBedAPI, bookingAPI, financeAPI, maintenanceAPI, operat
 import { useAuth } from '../context/AuthContext';
 import { AppShell, uiStyles, statusStyle } from '../components/AppShell';
 import { HyderabadSkyline } from '../components/HeritageMotifs';
+import { printPaymentReceipt } from '../utils/receiptPrinter';
 
 const HOUSE_ITEM_OPTIONS = ['Fridge', 'Washing Machine', 'Water Purifier', 'Gas Stove', 'Geyser', 'WiFi Router', 'Sofa', 'Dining Table', 'CCTV', 'Power Backup', 'TV', 'Microwave'];
 const ROOM_ITEM_OPTIONS = ['AC', 'Attached Bathroom', 'Balcony', 'Wardrobe', 'Ceiling Fan', 'Study Table', 'Mirror', 'Curtains'];
@@ -789,6 +790,14 @@ const LandlordDashboard = () => {
                 </div>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                   <span style={statusStyle(tx.status === 'SUCCESS' ? 'PAID' : tx.status)}>{tx.status.replace('_', ' ')}</span>
+                  <button
+                    type="button"
+                    onClick={() => printPaymentReceipt(tx)}
+                    style={{ ...uiStyles.btnSecondary, padding: '5px 10px', fontSize: 11.5 }}
+                    title="Print or Save PDF Receipt"
+                  >
+                    🖨️ Receipt
+                  </button>
                   {tx.status === 'PENDING_VERIFICATION' && (
                     <>
                       <button
