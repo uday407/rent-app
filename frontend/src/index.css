@@ -90,3 +90,249 @@ button:disabled {
 .pan-360-img:hover {
   transform: scale(1.08);
 }
+
+/* ─── Responsive Mobile / Tablet / Laptop Layout System ─── */
+html, body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+.rm-topbar {
+  padding: 14px 28px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.rm-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: relative;
+  flex-wrap: wrap;
+}
+
+.rm-shell {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 24px 20px;
+}
+
+.rm-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 12px;
+}
+
+.rm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 16px;
+}
+
+.rm-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.rm-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.rm-grid-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+}
+
+.rm-grid-split {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 18px;
+}
+
+.rm-grid-coords {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.rm-notifs-pop {
+  position: absolute;
+  right: 0;
+  top: 44px;
+  width: min(340px, calc(100vw - 24px));
+  max-height: 380px;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+  padding: 14px;
+  z-index: 100;
+}
+
+.rm-bottom-nav {
+  display: none;
+}
+
+.rm-ai-fab {
+  position: fixed;
+  bottom: 22px;
+  right: 22px;
+  z-index: 180;
+}
+
+.rm-ai-drawer {
+  position: fixed;
+  bottom: 84px;
+  right: 22px;
+  width: 370px;
+  max-width: calc(100vw - 32px);
+  height: 490px;
+  z-index: 180;
+}
+
+/* Tablet (641px - 1024px) */
+@media (max-width: 1024px) {
+  .rm-topbar {
+    padding: 12px 18px;
+  }
+  .rm-shell {
+    padding: 18px 16px;
+  }
+  .rm-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 10px;
+  }
+  .rm-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .rm-tabs > button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .rm-grid-3 {
+    grid-template-columns: 1fr 1fr;
+  }
+  .rm-grid-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Mobile App Experience (<= 640px) */
+@media (max-width: 640px) {
+  .rm-topbar {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .rm-topbar-actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .rm-user-meta {
+    display: none;
+  }
+  .rm-shell {
+    padding: 12px 12px 92px;
+  }
+  .rm-tabs {
+    display: none;
+  }
+  .rm-bottom-nav {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 170;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid #cbd5e1;
+    box-shadow: 0 -6px 22px rgba(15, 23, 42, 0.08);
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+    overflow-x: auto;
+    scrollbar-width: none;
+    justify-content: space-around;
+    gap: 2px;
+  }
+  .rm-bottom-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .rm-bottom-btn {
+    flex: 1 0 auto;
+    min-width: 62px;
+    max-width: 96px;
+    border: none;
+    background: transparent;
+    padding: 6px 4px;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 10.5px;
+    line-height: 1.15;
+    color: #475569;
+  }
+  .rm-bottom-btn-icon {
+    font-size: 17px;
+    line-height: 1;
+  }
+  .rm-bottom-btn-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+  }
+  .rm-stat-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .rm-grid-2,
+  .rm-grid-3,
+  .rm-grid-split,
+  .rm-grid-coords {
+    grid-template-columns: 1fr;
+  }
+  .rm-notifs-pop {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    top: 86px;
+    width: auto;
+  }
+  .rm-ai-fab {
+    bottom: 72px;
+    right: 12px;
+    padding: 10px 14px !important;
+    font-size: 12.5px !important;
+  }
+  .rm-ai-drawer {
+    left: 10px;
+    right: 10px;
+    bottom: 122px;
+    width: auto;
+    max-width: none;
+    height: 64vh;
+  }
+  .card-3d:hover {
+    transform: none;
+  }
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}

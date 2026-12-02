@@ -758,11 +758,11 @@ const TenantDashboard = () => {
 
       {/* TAB 2: ROOMMATE MATCHING & IN-APP CHAT */}
       {tab === 'roommates' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr', gap: 18 }}>
+        <div className="rm-grid-split">
           <div style={uiStyles.card}>
             <h3 style={{ marginTop: 0 }}>Your Living Preferences</h3>
             <form onSubmit={savePrefs}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <div className="rm-grid-2" style={{ gap: 8 }}>
                 <div>
                   <label style={{ fontSize: 12, fontWeight: 600 }}>Min Budget ₹</label>
                   <input type="number" value={prefs.budgetMin || ''} onChange={(e) => setPrefs({ ...prefs, budgetMin: Number(e.target.value) })} style={uiStyles.input} />
@@ -772,7 +772,7 @@ const TenantDashboard = () => {
                   <input type="number" value={prefs.budgetMax || ''} onChange={(e) => setPrefs({ ...prefs, budgetMax: Number(e.target.value) })} style={uiStyles.input} />
                 </div>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <div className="rm-grid-2" style={{ gap: 8 }}>
                 <input placeholder="City" value={prefs.preferredCity || ''} onChange={(e) => setPrefs({ ...prefs, preferredCity: e.target.value })} style={uiStyles.input} />
                 <input placeholder="Area" value={prefs.preferredArea || ''} onChange={(e) => setPrefs({ ...prefs, preferredArea: e.target.value })} style={uiStyles.input} />
               </div>
@@ -825,7 +825,7 @@ const TenantDashboard = () => {
                 })}
               </div>
               <input placeholder="Other languages (e.g. Marathi, Odia)" value={prefs.languagesSpoken || ''} onChange={(e) => setPrefs({ ...prefs, languagesSpoken: e.target.value })} style={uiStyles.input} />
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <div className="rm-grid-2" style={{ gap: 8 }}>
                 <div>
                   <label style={{ fontSize: 12, fontWeight: 600 }}>Home State (Optional)</label>
                   <select value={prefs.homeState || ''} onChange={(e) => setPrefs({ ...prefs, homeState: e.target.value })} style={uiStyles.input}>
@@ -1110,7 +1110,7 @@ const TenantDashboard = () => {
 
       {/* TAB 5: MAINTENANCE */}
       {tab === 'tickets' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr', gap: 18 }}>
+        <div className="rm-grid-split">
           <div style={uiStyles.card}>
             <h3 style={{ marginTop: 0 }}>🔧 Raise Maintenance Ticket</h3>
             <form onSubmit={submitTicket}>
@@ -1132,7 +1132,7 @@ const TenantDashboard = () => {
                   <strong>ETA:</strong> {triageTip.estimatedFixTime} • <strong>Tip:</strong> {triageTip.quickTip}
                 </div>
               )}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <div className="rm-grid-2" style={{ gap: 8 }}>
                 <select value={ticketForm.category} onChange={(e) => setTicketForm({ ...ticketForm, category: e.target.value })} style={uiStyles.input}>
                   {['PLUMBING', 'ELECTRICAL', 'FURNITURE', 'CLEANING', 'INTERNET', 'AC_COOLING', 'OTHER'].map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
@@ -1178,7 +1178,7 @@ const TenantDashboard = () => {
 
       {/* TAB 6: VISITS & DISPUTES */}
       {tab === 'visits' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
+        <div className="rm-grid-2" style={{ gap: 18 }}>
           <div style={uiStyles.card}>
             <h3 style={{ marginTop: 0 }}>📅 My Property Visits</h3>
             {visits.length === 0 && <p style={{ color: '#64748b' }}>No visit requests yet.</p>}

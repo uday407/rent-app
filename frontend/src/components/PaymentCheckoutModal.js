@@ -315,7 +315,7 @@ const PaymentCheckoutModal = ({ open, orderRequest, onClose, onSuccess }) => {
                   )}
 
                   {/* Method Selector */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 14 }}>
+                  <div className="rm-grid-3" style={{ gap: 8, marginBottom: 14 }}>
                     {[
                       { id: 'UPI', label: '📱 UPI / QR' },
                       { id: 'CARD', label: '💳 Card' },
@@ -361,7 +361,7 @@ const PaymentCheckoutModal = ({ open, orderRequest, onClose, onSuccess }) => {
                           style={uiStyles.input}
                           placeholder="XXXX XXXX XXXX XXXX"
                         />
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+                        <div className="rm-grid-3" style={{ gap: 8 }}>
                           <div>
                             <label style={{ fontSize: 12, fontWeight: 600 }}>Expiry</label>
                             <input required value={cardExpiry} onChange={(e) => setCardExpiry(e.target.value)} style={uiStyles.input} placeholder="MM/YY" />

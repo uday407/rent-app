@@ -49,11 +49,10 @@ const AiAssistantWidget = () => {
   return (
     <>
       {open && (
-        <div style={{
-          position: 'fixed', bottom: 84, right: 22, width: 370, maxWidth: 'calc(100vw - 32px)',
-          height: 490, background: '#fff', borderRadius: 16, border: '1px solid #cbd5e1',
+        <div className="rm-ai-drawer" style={{
+          background: '#fff', borderRadius: 16, border: '1px solid #cbd5e1',
           boxShadow: '0 22px 60px rgba(15,23,42,0.22)', display: 'flex', flexDirection: 'column',
-          zIndex: 180, overflow: 'hidden'
+          overflow: 'hidden'
         }}>
           <div style={{ background: 'linear-gradient(120deg, #4338ca, #1d4ed8)', color: '#fff', padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
@@ -118,9 +117,8 @@ const AiAssistantWidget = () => {
 
       <button
         onClick={() => setOpen((o) => !o)}
-        className="ai-fab-pulse btn-3d"
+        className="ai-fab-pulse btn-3d rm-ai-fab"
         style={{
-          position: 'fixed', bottom: 22, right: 22, zIndex: 180,
           background: 'linear-gradient(120deg, #4338ca, #1d4ed8)', color: '#fff',
           border: 'none', borderRadius: 999, padding: '13px 18px', fontWeight: 800,
           fontSize: 14, boxShadow: '0 10px 28px rgba(29,78,216,0.38)', cursor: 'pointer'

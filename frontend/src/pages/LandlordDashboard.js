@@ -389,11 +389,11 @@ const LandlordDashboard = () => {
                 </div>
               </form>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 16 }}>
+              <div className="rm-grid-2" style={{ gap: 16, marginTop: 16 }}>
                 <form onSubmit={addRoom} style={{ background: '#f8fafc', padding: 14, borderRadius: 10 }}>
                   <h4 style={{ marginTop: 0 }}>+ Add Room (Photos & Items)</h4>
                   <input required placeholder="Room Number (e.g. 101)" value={roomForm.roomNumber} onChange={(e) => setRoomForm({ ...roomForm, roomNumber: e.target.value })} style={uiStyles.input} />
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  <div className="rm-grid-2" style={{ gap: 8 }}>
                     <input type="number" min="1" required placeholder="Total Beds" value={roomForm.totalBeds} onChange={(e) => setRoomForm({ ...roomForm, totalBeds: e.target.value })} style={uiStyles.input} />
                     <select value={roomForm.roomType} onChange={(e) => setRoomForm({ ...roomForm, roomType: e.target.value })} style={uiStyles.input}>
                       <option value="SHARED">Shared</option>
@@ -441,7 +441,7 @@ const LandlordDashboard = () => {
                     {(selectedProp.rooms || []).map((r) => <option key={r.id} value={r.id}>Room {r.roomNumber} ({r.roomType})</option>)}
                   </select>
                   <input required placeholder="Bed Number (e.g. B-101-A)" value={bedForm.bedNumber} onChange={(e) => setBedForm({ ...bedForm, bedNumber: e.target.value })} style={uiStyles.input} />
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  <div className="rm-grid-2" style={{ gap: 8 }}>
                     <input type="number" required placeholder="Monthly Rent ₹" value={bedForm.monthlyRent} onChange={(e) => setBedForm({ ...bedForm, monthlyRent: e.target.value })} style={uiStyles.input} />
                     <input type="number" placeholder="Deposit ₹" value={bedForm.depositAmount} onChange={(e) => setBedForm({ ...bedForm, depositAmount: e.target.value })} style={uiStyles.input} />
                   </div>
@@ -565,12 +565,12 @@ const LandlordDashboard = () => {
           <form onSubmit={addProperty}>
             <input required placeholder="Property Name" value={propForm.name} onChange={(e) => setPropForm({ ...propForm, name: e.target.value })} style={uiStyles.input} />
             <input required placeholder="Street Address" value={propForm.addressLine} onChange={(e) => setPropForm({ ...propForm, addressLine: e.target.value })} style={uiStyles.input} />
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+            <div className="rm-grid-3" style={{ gap: 8 }}>
               <input required placeholder="City" value={propForm.city} onChange={(e) => setPropForm({ ...propForm, city: e.target.value })} style={uiStyles.input} />
               <input required placeholder="Area" value={propForm.area} onChange={(e) => setPropForm({ ...propForm, area: e.target.value })} style={uiStyles.input} />
               <input placeholder="Pincode" value={propForm.pincode} onChange={(e) => setPropForm({ ...propForm, pincode: e.target.value })} style={uiStyles.input} />
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto auto', gap: 8, alignItems: 'center' }}>
+            <div className="rm-grid-coords">
               <input type="number" step="any" placeholder="Google Maps Latitude (Optional)" value={propForm.latitude} onChange={(e) => setPropForm({ ...propForm, latitude: e.target.value })} style={uiStyles.input} />
               <input type="number" step="any" placeholder="Google Maps Longitude (Optional)" value={propForm.longitude} onChange={(e) => setPropForm({ ...propForm, longitude: e.target.value })} style={uiStyles.input} />
               <button
@@ -589,7 +589,7 @@ const LandlordDashboard = () => {
                 📍 Pin on Maps
               </a>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <div className="rm-grid-2" style={{ gap: 8 }}>
               <select value={propForm.propertyType} onChange={(e) => setPropForm({ ...propForm, propertyType: e.target.value })} style={uiStyles.input}>
                 <option value="SHARED_FLAT">Shared Flat</option>
                 <option value="CO_LIVING">Co-Living</option>
@@ -602,7 +602,7 @@ const LandlordDashboard = () => {
                 <option value="UNFURNISHED">Unfurnished</option>
               </select>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+            <div className="rm-grid-3" style={{ gap: 8 }}>
               <div>
                 <label style={{ fontSize: 11.5, fontWeight: 600 }}>House Facing (Vastu)</label>
                 <select value={propForm.houseFacing} onChange={(e) => setPropForm({ ...propForm, houseFacing: e.target.value })} style={uiStyles.input}>
@@ -824,7 +824,7 @@ const LandlordDashboard = () => {
 
       {/* TAB 5: MAINTENANCE & VISITS */}
       {tab === 'maintenance' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18, marginTop: 18 }}>
+        <div className="rm-grid-2" style={{ gap: 18, marginTop: 18 }}>
           <div style={uiStyles.card}>
             <h3 style={{ marginTop: 0 }}>Maintenance Requests</h3>
             {tickets.length === 0 && <p style={{ color: '#64748b' }}>No tickets on your properties.</p>}

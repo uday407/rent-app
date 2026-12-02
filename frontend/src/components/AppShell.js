@@ -44,8 +44,8 @@ export const uiStyles = {
     boxShadow: '0 1px 3px rgba(15,23,42,0.04)',
     marginBottom: 16,
   },
-  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(310px, 1fr))', gap: 16 },
-  statGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 14, marginBottom: 20 },
+  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(295px, 100%), 1fr))', gap: 16 },
+  statGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(155px, 100%), 1fr))', gap: 12, marginBottom: 20 },
   input: {
     width: '100%',
     padding: '10px 12px',
@@ -179,7 +179,7 @@ export const AppShell = ({ title, accentColor = '#1d4ed8', tabs, activeTab, onTa
 
   return (
     <div style={uiStyles.page}>
-      <header style={uiStyles.topbar}>
+      <header className="rm-topbar" style={uiStyles.topbar}>
         <div style={uiStyles.brand}>
           <span style={{ fontSize: 22 }}>🏠</span>
           <span>{t('brand')}</span>
@@ -188,7 +188,7 @@ export const AppShell = ({ title, accentColor = '#1d4ed8', tabs, activeTab, onTa
           </span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, position: 'relative', flexWrap: 'wrap' }}>
+        <div className="rm-topbar-actions">
           <LanguageSelector />
           <button
             onClick={openNotifs}
@@ -199,11 +199,7 @@ export const AppShell = ({ title, accentColor = '#1d4ed8', tabs, activeTab, onTa
           </button>
 
           {showNotifs && (
-            <div style={{
-              position: 'absolute', right: 0, top: 44, width: 340, maxHeight: 380, overflowY: 'auto',
-              background: '#fff', border: '1px solid #cbd5e1', borderRadius: 12, boxShadow: '0 10px 30px rgba(0,0,0,0.12)',
-              padding: 14, zIndex: 100
-            }}>
+            <div className="rm-notifs-pop">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
                 <strong>Notifications</strong>
                 <button onClick={markAllRead} style={{ background: 'none', border: 'none', color: '#1d4ed8', cursor: 'pointer', fontSize: 12 }}>
@@ -223,7 +219,7 @@ export const AppShell = ({ title, accentColor = '#1d4ed8', tabs, activeTab, onTa
             </div>
           )}
 
-          <div style={{ textAlign: 'right', fontSize: 13 }}>
+          <div className="rm-user-meta" style={{ textAlign: 'right', fontSize: 13 }}>
             <div style={{ fontWeight: 600 }}>{user?.fullName}</div>
             <div style={{ fontSize: 11, color: '#64748b' }}>
               {user?.city ? `${user.city}${user.area ? ` • ${user.area}` : ''}` : user?.email}
@@ -243,7 +239,7 @@ export const AppShell = ({ title, accentColor = '#1d4ed8', tabs, activeTab, onTa
       <ProfileModal open={showProfile} onClose={() => setShowProfile(false)} />
       <AiAssistantWidget />
 
-      <main style={uiStyles.shell}>
+      <main className="rm-shell">
         {alertMsg && (
           <div style={{
             ...uiStyles.toast,
@@ -261,17 +257,17 @@ export const AppShell = ({ title, accentColor = '#1d4ed8', tabs, activeTab, onTa
         )}
 
         {tabs && (
-          <div style={uiStyles.tabs}>
-            {tabs.map((t) => (
+          <div className="rm-tabs">
+            {tabs.map((tabItem) => (
               <button
-                key={t.key}
-                onClick={() => onTabChange(t.key)}
+                key={tabItem.key}
+                onClick={() => onTabChange(tabItem.key)}
                 style={{
                   ...uiStyles.tab,
-                  ...(activeTab === t.key ? { ...uiStyles.activeTab, background: accentColor } : {}),
+                  ...(activeTab === tabItem.key ? { ...uiStyles.activeTab, background: accentColor } : {}),
                 }}
               >
-                {t.label}
+                {tabItem.label}
               </button>
             ))}
           </div>
@@ -279,6 +275,29 @@ export const AppShell = ({ title, accentColor = '#1d4ed8', tabs, activeTab, onTa
 
         {children}
       </main>
+
+      {tabs && (
+        <nav className="rm-bottom-nav" aria-label="Mobile Navigation">
+          {tabs.map((tabItem) => {
+            const parts = String(tabItem.label || '').trim().split(' ');
+            const icon = parts[0] || '•';
+            const shortText = parts.slice(1).join(' ').split(/[&,]/)[0].trim() || tabItem.key;
+            const isActive = activeTab === tabItem.key;
+            return (
+              <button
+                key={tabItem.key}
+                type="button"
+                className="rm-bottom-btn"
+                onClick={() => onTabChange(tabItem.key)}
+                style={isActive ? { color: accentColor, background: `${accentColor}14` } : undefined}
+              >
+                <span className="rm-bottom-btn-icon">{icon}</span>
+                <span className="rm-bottom-btn-label">{shortText}</span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
       <footer style={{ textAlign: 'center', padding: '16px 20px 28px', color: '#64748b', fontSize: 12 }}>
         <Link to="/terms" style={{ color: '#475569', textDecoration: 'none' }}>Terms &amp; Conditions</Link>
         {' • '}

@@ -101,7 +101,7 @@ const ProfileModal = ({ open, onClose }) => {
           <p style={{ color: '#64748b' }}>Loading your profile...</p>
         ) : (
           <form onSubmit={handleSave}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <div className="rm-grid-2" style={{ gap: 10 }}>
               <div>
                 <label style={{ fontSize: 12, fontWeight: 600 }}>Full Name</label>
                 <input required value={form.fullName || ''} onChange={(e) => setForm({ ...form, fullName: e.target.value })} style={uiStyles.input} />
@@ -138,7 +138,7 @@ const ProfileModal = ({ open, onClose }) => {
             </div>
 
             {form.role === 'TENANT' && (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, background: '#f8fafc', padding: 12, borderRadius: 10, marginBottom: 10 }}>
+              <div className="rm-grid-2" style={{ gap: 10, background: '#f8fafc', padding: 12, borderRadius: 10, marginBottom: 10 }}>
                 <div>
                   <label style={{ fontSize: 12, fontWeight: 600 }}>Occupation</label>
                   <select value={form.occupationType || 'WORKING_PROFESSIONAL'} onChange={(e) => setForm({ ...form, occupationType: e.target.value })} style={uiStyles.input}>
@@ -205,7 +205,7 @@ const ProfileModal = ({ open, onClose }) => {
             )}
 
             {form.role === 'LANDLORD' && (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, background: '#ecfdf5', padding: 12, borderRadius: 10, marginBottom: 10 }}>
+              <div className="rm-grid-2" style={{ gap: 10, background: '#ecfdf5', padding: 12, borderRadius: 10, marginBottom: 10 }}>
                 <div>
                   <label style={{ fontSize: 12, fontWeight: 600 }}>PG / Business Name</label>
                   <input value={form.businessName || ''} onChange={(e) => setForm({ ...form, businessName: e.target.value })} style={uiStyles.input} placeholder="e.g. Comfort Stays" />

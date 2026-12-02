@@ -93,20 +93,20 @@ const PublicBrowsePage = () => {
 
   return (
     <div style={uiStyles.page}>
-      <header style={uiStyles.topbar}>
+      <header className="rm-topbar" style={uiStyles.topbar}>
         <div style={uiStyles.brand}>
           <span style={{ fontSize: 22 }}>🏠</span>
           <span>{t('brand')}</span>
           <span style={{ ...uiStyles.rolePill, background: '#dbeafe', color: '#1e40af' }}>{t('tagline')}</span>
         </div>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div className="rm-topbar-actions">
           <LanguageSelector />
           <Link to="/login" className="btn-3d" style={{ ...uiStyles.btnPrimary, textDecoration: 'none' }}>{t('signIn')}</Link>
           <Link to="/register" className="btn-3d" style={{ ...uiStyles.btnSecondary, textDecoration: 'none' }}>{t('register')}</Link>
         </div>
       </header>
 
-      <div style={uiStyles.shell}>
+      <div className="rm-shell">
         {/* 3D Animated Hero Section */}
         <div style={{
           ...uiStyles.card,

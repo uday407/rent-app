@@ -122,7 +122,7 @@ const RegisterPage = () => {
               {ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
             </select>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <div className="rm-grid-2" style={{ gap: 10 }}>
               <div>
                 <label style={{ fontSize: 12.5, fontWeight: 600 }}>Full Name *</label>
                 <input required value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} style={uiStyles.input} placeholder="Your full name" />
@@ -166,7 +166,7 @@ const RegisterPage = () => {
           <form onSubmit={handleSubmit}>
             {form.role === 'TENANT' && (
               <>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div className="rm-grid-2" style={{ gap: 10 }}>
                   <div>
                     <label style={{ fontSize: 12.5, fontWeight: 600 }}>Occupation</label>
                     <select value={form.occupationType} onChange={(e) => setForm({ ...form, occupationType: e.target.value })} style={uiStyles.input}>
@@ -234,7 +234,7 @@ const RegisterPage = () => {
                   <div style={{ fontSize: 12.5, fontWeight: 700, color: '#1e3a8a', marginBottom: 8 }}>
                     Optional Preferences & Trust Details (Not Mandatory)
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  <div className="rm-grid-2" style={{ gap: 10 }}>
                     <div>
                       <label style={{ fontSize: 12, fontWeight: 600 }}>Aadhaar Last 4 Digits (Optional)</label>
                       <input maxLength={4} value={form.aadhaarLast4} onChange={(e) => setForm({ ...form, aadhaarLast4: e.target.value.replace(/\D/g, '') })} style={uiStyles.input} placeholder="e.g. 7421 (for Verified badge)" />
@@ -305,7 +305,7 @@ const RegisterPage = () => {
             )}
 
             {form.role === 'LANDLORD' && (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <div className="rm-grid-2" style={{ gap: 10 }}>
                 <div>
                   <label style={{ fontSize: 12.5, fontWeight: 600 }}>Business / PG Brand Name</label>
                   <input value={form.businessName} onChange={(e) => setForm({ ...form, businessName: e.target.value })} style={uiStyles.input} placeholder="e.g. Sri Sai Co-Living" />
@@ -330,7 +330,7 @@ const RegisterPage = () => {
             )}
 
             {form.role === 'FIELD_AGENT' && (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <div className="rm-grid-2" style={{ gap: 10 }}>
                 <div style={{ gridColumn: '1 / -1' }}>
                   <label style={{ fontSize: 12.5, fontWeight: 600 }}>Service Areas Covered</label>
                   <input value={form.serviceAreas} onChange={(e) => setForm({ ...form, serviceAreas: e.target.value })} style={uiStyles.input} placeholder="e.g. Madhapur, Kondapur, Gachibowli" />

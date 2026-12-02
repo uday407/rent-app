@@ -501,7 +501,7 @@ const AdminDashboard = () => {
       )}
 
       {tab === 'bookings' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
+        <div className="rm-grid-2" style={{ gap: 18 }}>
           <div style={uiStyles.card}>
             <h3 style={{ marginTop: 0 }}>All Bookings ({bookings.length})</h3>
             {bookings.map((b) => (
@@ -555,7 +555,7 @@ const AdminDashboard = () => {
       )}
 
       {tab === 'disputes' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
+        <div className="rm-grid-2" style={{ gap: 18 }}>
           <div style={uiStyles.card}>
             <h3 style={{ marginTop: 0 }}>Deposit & Booking Disputes (Human Review)</h3>
             {disputes.length === 0 && <p style={{ color: '#64748b' }}>No disputes raised.</p>}
