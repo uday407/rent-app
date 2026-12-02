@@ -128,6 +128,7 @@ export const statusStyle = (status) => {
     NOTICE: { background: '#ffedd5', color: '#9a3412' },
     PARTIAL: { background: '#fef3c7', color: '#92400e' },
     OCCUPIED: { background: '#e2e8f0', color: '#334155' },
+    INACTIVE: { background: '#f1f5f9', color: '#475569' },
     REJECTED: { background: '#fee2e2', color: '#991b1b' },
     CANCELLED: { background: '#fee2e2', color: '#991b1b' },
     EXPIRED: { background: '#fee2e2', color: '#991b1b' },

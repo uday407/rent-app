@@ -16,6 +16,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     List<Booking> findByBedRoomPropertyLandlordOrderByCreatedAtDesc(User landlord);
     List<Booking> findAllByOrderByCreatedAtDesc();
 
+    boolean existsByBedRoomPropertyId(Long propertyId);
+
     @Query("SELECT b FROM Booking b WHERE b.status = 'HOLD' AND b.holdExpiresAt < :now")
     List<Booking> findExpiredHolds(@Param("now") LocalDateTime now);
 }

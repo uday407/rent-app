@@ -59,6 +59,8 @@ public class Property {
     @Builder.Default
     private PropertyStatus status = PropertyStatus.PENDING_VERIFICATION;
 
+    private Boolean pausedByAdmin;
+
     @Column(length = 2000)
     private String description;
 

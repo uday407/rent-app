@@ -12,4 +12,5 @@ public interface LeaseRepository extends JpaRepository<Lease, Long> {
     List<Lease> findByLandlordOrderByCreatedAtDesc(User landlord);
     List<Lease> findAllByOrderByCreatedAtDesc();
     Optional<Lease> findByBookingId(Long bookingId);
+    boolean existsByBedRoomPropertyId(Long propertyId);
 }

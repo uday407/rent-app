@@ -155,7 +155,19 @@ const AdminDashboard = () => {
       setMsg(`✅ Property marked ${status}.`);
       loadProperties();
       loadDashboard();
-    } catch (e) { setMsg('❌ Status update failed'); }
+    } catch (e) { setMsg('❌ ' + (e.response?.data?.message || 'Status update failed')); }
+  };
+
+  const deleteProp = async (p) => {
+    if (!window.confirm(`Permanently remove "${p.name}"? (Blocked if bookings/leases exist — use Pause or Reject instead.)`)) return;
+    try {
+      await propertyAPI.deleteProperty(p.id);
+      setMsg(`🗑️ "${p.name}" permanently deleted.`);
+      loadProperties();
+      loadDashboard();
+    } catch (err) {
+      setMsg('❌ ' + (err.response?.data?.message || 'Delete failed'));
+    }
   };
 
   const toggleUserStatus = async (u) => {
@@ -220,14 +232,22 @@ const AdminDashboard = () => {
                   <div style={{ fontSize: 13, color: '#64748b' }}>Owner: {p.landlordName} • Beds: {p.availableBeds}/{p.totalBeds}</div>
                   {p.verificationNotes && <div style={{ fontSize: 12.5, color: '#1e40af', marginTop: 4 }}>Agent Report: {p.verificationNotes}</div>}
                 </div>
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                   <span style={statusStyle(p.status)}>{p.status}</span>
                   {p.status !== 'APPROVED' && (
                     <button style={uiStyles.btnSuccess} onClick={() => updatePropStatus(p.id, 'APPROVED')}>Approve & Publish</button>
                   )}
+                  {p.status === 'APPROVED' && (
+                    <button style={{ ...uiStyles.btnSecondary, color: '#92400e', borderColor: '#fcd34d', background: '#fffbeb' }} onClick={() => updatePropStatus(p.id, 'INACTIVE')}>
+                      ⏸️ Pause (Maintenance)
+                    </button>
+                  )}
                   {p.status !== 'REJECTED' && (
                     <button style={uiStyles.btnDanger} onClick={() => updatePropStatus(p.id, 'REJECTED')}>Reject</button>
                   )}
+                  <button style={{ ...uiStyles.btnDanger, background: '#7f1d1d' }} onClick={() => deleteProp(p)} title="Delete demolished or unused listing">
+                    🗑️ Delete
+                  </button>
                 </div>
               </div>
             </div>

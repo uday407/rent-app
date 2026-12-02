@@ -215,6 +215,30 @@ const LandlordDashboard = () => {
     }
   };
 
+  const togglePropertyActive = async (prop, active) => {
+    const label = active ? 'make live again' : 'temporarily pause & hide from tenants';
+    if (!window.confirm(`Are you sure you want to ${label} "${prop.name}"?`)) return;
+    try {
+      await propertyAPI.toggleActive(prop.id, active);
+      setMsg(active ? `✅ "${prop.name}" is now LIVE for tenants!` : `⏸️ "${prop.name}" paused and hidden from tenants.`);
+      await loadProperties();
+    } catch (err) {
+      setMsg('❌ ' + (err.response?.data?.message || 'Failed to update listing status'));
+    }
+  };
+
+  const deleteProperty = async (prop) => {
+    if (!window.confirm(`Permanently delete "${prop.name}"? (Blocked automatically if bookings/leases exist; use Pause otherwise.)`)) return;
+    try {
+      await propertyAPI.deleteProperty(prop.id);
+      setMsg(`🗑️ "${prop.name}" permanently deleted.`);
+      if (selectedProp?.id === prop.id) setSelectedProp(null);
+      await loadProperties();
+    } catch (err) {
+      setMsg('❌ ' + (err.response?.data?.message || 'Failed to delete property'));
+    }
+  };
+
   const generateInvoice = async (e) => {
     e.preventDefault();
     try {
@@ -261,7 +285,22 @@ const LandlordDashboard = () => {
                 <div style={{ fontSize: 13, marginBottom: 10 }}>
                   Total: <strong>{p.totalBeds}</strong> • Available: <strong style={{ color: '#16a34a' }}>{p.availableBeds}</strong> • Reserved: <strong>{p.reservedBeds}</strong> • Occupied: <strong>{p.occupiedBeds}</strong>
                 </div>
-                <button style={uiStyles.btnPrimary} onClick={() => setSelectedProp(p)}>Manage Rooms & Beds</button>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button style={uiStyles.btnPrimary} onClick={() => setSelectedProp(p)}>Manage Rooms &amp; Beds</button>
+                  {p.status === 'APPROVED' && (
+                    <button style={{ ...uiStyles.btnSecondary, color: '#92400e', borderColor: '#fcd34d', background: '#fffbeb' }} onClick={() => togglePropertyActive(p, false)}>
+                      ⏸️ Pause (Maintenance)
+                    </button>
+                  )}
+                  {p.status === 'INACTIVE' && (
+                    <button style={uiStyles.btnSuccess} onClick={() => togglePropertyActive(p, true)}>
+                      ▶️ Resume Listing
+                    </button>
+                  )}
+                  <button style={{ ...uiStyles.btnDanger, padding: '8px 10px' }} onClick={() => deleteProperty(p)} title="Delete demolished/unused property">
+                    🗑️
+                  </button>
+                </div>
               </div>
             ))}
           </div>

@@ -32,6 +32,10 @@ public class PropertyService {
     private final UserRepository userRepository;
     private final UserPreferenceRepository preferenceRepository;
     private final AuditMediaRepository auditMediaRepository;
+    private final BookingRepository bookingRepository;
+    private final LeaseRepository leaseRepository;
+    private final PropertyVisitRepository propertyVisitRepository;
+    private final MaintenanceTicketRepository maintenanceTicketRepository;
     private final AuditAndNotificationService auditService;
 
     @Transactional
@@ -207,6 +211,7 @@ public class PropertyService {
                 .orElseThrow(() -> new ResourceNotFoundException("Property not found"));
 
         property.setStatus(status);
+        property.setPausedByAdmin(status == Property.PropertyStatus.INACTIVE);
         Property saved = propertyRepository.save(property);
 
         auditService.notify(property.getLandlord(),
@@ -217,6 +222,74 @@ public class PropertyService {
                 "PROPERTY_STATUS_CHANGED", "Property", propertyId, "Status -> " + status.name());
 
         return toResponse(saved, true);
+    }
+
+    @Transactional
+    public PropertyDTO.Response toggleLandlordListingActive(Long propertyId, boolean active, String actorEmail) {
+        Property property = propertyRepository.findById(propertyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Property not found"));
+        User actor = userRepository.findByEmail(actorEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        if (actor.getRole() != User.Role.ADMIN && !property.getLandlord().getEmail().equals(actorEmail)) {
+            throw new BadRequestException("You can only pause or resume your own properties");
+        }
+
+        if (!active) {
+            if (property.getStatus() != Property.PropertyStatus.APPROVED && property.getStatus() != Property.PropertyStatus.INACTIVE) {
+                throw new BadRequestException("Only APPROVED properties can be paused temporarily");
+            }
+            property.setStatus(Property.PropertyStatus.INACTIVE);
+            property.setPausedByAdmin(actor.getRole() == User.Role.ADMIN);
+            auditService.logAction(actorEmail, actor.getRole().name(),
+                    "PROPERTY_PAUSED", "Property", propertyId, "Temporarily hidden from tenants for maintenance/no-rent");
+        } else {
+            if (property.getStatus() != Property.PropertyStatus.INACTIVE) {
+                throw new BadRequestException("Only paused (INACTIVE) properties can be resumed directly");
+            }
+            if (Boolean.TRUE.equals(property.getPausedByAdmin()) && actor.getRole() != User.Role.ADMIN) {
+                throw new BadRequestException("This listing was paused by Admin. Please contact Admin to re-publish.");
+            }
+            property.setStatus(Property.PropertyStatus.APPROVED);
+            property.setPausedByAdmin(false);
+            auditService.logAction(actorEmail, actor.getRole().name(),
+                    "PROPERTY_RESUMED", "Property", propertyId, "Re-published listing for tenants");
+        }
+
+        return toResponse(propertyRepository.save(property), true);
+    }
+
+    @Transactional
+    public void deleteProperty(Long propertyId, String actorEmail) {
+        Property property = propertyRepository.findById(propertyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Property not found"));
+        User actor = userRepository.findByEmail(actorEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        if (actor.getRole() != User.Role.ADMIN && !property.getLandlord().getEmail().equals(actorEmail)) {
+            throw new BadRequestException("You do not have permission to delete this property");
+        }
+
+        if (bookingRepository.existsByBedRoomPropertyId(propertyId) || leaseRepository.existsByBedRoomPropertyId(propertyId)) {
+            throw new BadRequestException("This property has booking or lease history and cannot be permanently deleted. Pause or Reject it instead so tenants cannot see it.");
+        }
+
+        String propName = property.getName();
+        User landlord = property.getLandlord();
+
+        auditMediaRepository.deleteAll(auditMediaRepository.findByPropertyIdOrderByUploadedAtDesc(propertyId));
+        propertyVisitRepository.deleteAll(propertyVisitRepository.findByPropertyId(propertyId));
+        maintenanceTicketRepository.deleteAll(maintenanceTicketRepository.findByPropertyIdOrderByCreatedAtDesc(propertyId));
+        propertyRepository.delete(property);
+
+        auditService.logAction(actorEmail, actor.getRole().name(),
+                "PROPERTY_DELETED", "Property", propertyId, "Permanently removed property: " + propName);
+        if (actor.getRole() == User.Role.ADMIN && landlord != null && !landlord.getEmail().equals(actorEmail)) {
+            auditService.notify(landlord,
+                    "Property Removed: " + propName,
+                    "Your property '" + propName + "' was permanently removed by Admin.",
+                    Notification.NotificationType.GENERAL);
+        }
     }
 
     @Transactional

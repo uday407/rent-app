@@ -9,5 +9,6 @@ import java.util.List;
 public interface PropertyVisitRepository extends JpaRepository<PropertyVisit, Long> {
     List<PropertyVisit> findByTenantOrderByCreatedAtDesc(User tenant);
     List<PropertyVisit> findByPropertyLandlordOrderByCreatedAtDesc(User landlord);
+    List<PropertyVisit> findByPropertyId(Long propertyId);
     List<PropertyVisit> findAllByOrderByCreatedAtDesc();
 }

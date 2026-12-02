@@ -102,4 +102,22 @@ public class PropertyController {
             Authentication auth) {
         return ResponseEntity.ok(propertyService.updatePropertyMediaAndItems(id, request, auth.getName()));
     }
+
+    @PatchMapping("/{id:[0-9]+}/toggle-active")
+    @PreAuthorize("hasAnyRole('LANDLORD', 'ADMIN')")
+    public ResponseEntity<PropertyDTO.Response> toggleListingActive(
+            @PathVariable Long id,
+            @RequestParam boolean active,
+            Authentication auth) {
+        return ResponseEntity.ok(propertyService.toggleLandlordListingActive(id, active, auth.getName()));
+    }
+
+    @DeleteMapping("/{id:[0-9]+}")
+    @PreAuthorize("hasAnyRole('LANDLORD', 'ADMIN')")
+    public ResponseEntity<java.util.Map<String, String>> deleteProperty(
+            @PathVariable Long id,
+            Authentication auth) {
+        propertyService.deleteProperty(id, auth.getName());
+        return ResponseEntity.ok(java.util.Map.of("message", "Property permanently removed"));
+    }
 }

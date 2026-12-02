@@ -68,6 +68,8 @@ export const propertyAPI = {
   allAdmin: () => api.get('/properties/all'),
   updateStatus: (id, status) => api.patch(`/properties/${id}/status`, null, { params: { status } }),
   updateMediaItems: (id, data) => api.patch(`/properties/${id}/media-items`, data),
+  toggleActive: (id, active) => api.patch(`/properties/${id}/toggle-active`, null, { params: { active } }),
+  deleteProperty: (id) => api.delete(`/properties/${id}`),
 };
 
 export const roomBedAPI = {
