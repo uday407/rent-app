@@ -331,6 +331,13 @@ button:disabled {
   white-space: nowrap;
 }
 
+.rm-auth-showcase .rm-heritage-pill {
+  background: rgba(255, 153, 51, 0.22);
+  border-color: rgba(251, 191, 36, 0.55);
+  color: #fde68a;
+  white-space: normal;
+}
+
 .rm-tab-stage {
   animation: rmTabEnter 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
