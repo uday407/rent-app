@@ -180,7 +180,7 @@ const LoginPage = () => {
           </form>
         ) : (
           <form onSubmit={handleVerifyReset}>
-            <div style={{ fontSize: 12.5, color: '#475569', marginBottom: 10 }}>
+            <div className="rm-wrap-anywhere" style={{ fontSize: 12.5, color: '#475569', marginBottom: 10 }}>
               Email: <strong>{resetForm.email}</strong>
             </div>
             <label style={{ fontSize: 13, fontWeight: 600, display: 'block', marginBottom: 4 }}>Step 2: Enter 6-Digit OTP from Email</label>

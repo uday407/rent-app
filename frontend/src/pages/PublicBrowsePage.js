@@ -141,10 +141,10 @@ const PublicBrowsePage = () => {
             </div>
 
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-              <input placeholder="City" value={city} onChange={(e) => setCity(e.target.value)} style={{ ...uiStyles.input, width: 120, marginBottom: 0, padding: '8px 10px' }} />
-              <input placeholder="Area" value={area} onChange={(e) => setArea(e.target.value)} style={{ ...uiStyles.input, width: 120, marginBottom: 0, padding: '8px 10px' }} />
-              <input type="number" placeholder="Max ₹" value={maxRent} onChange={(e) => setMaxRent(e.target.value)} style={{ ...uiStyles.input, width: 105, marginBottom: 0, padding: '8px 10px' }} />
-              <select value={houseFacing} onChange={(e) => setHouseFacing(e.target.value)} style={{ ...uiStyles.input, width: 128, marginBottom: 0, padding: '8px 10px' }}>
+              <input placeholder="City" value={city} onChange={(e) => setCity(e.target.value)} style={{ ...uiStyles.input, width: 120, height: 38, marginBottom: 0, padding: '7px 10px' }} />
+              <input placeholder="Area" value={area} onChange={(e) => setArea(e.target.value)} style={{ ...uiStyles.input, width: 120, height: 38, marginBottom: 0, padding: '7px 10px' }} />
+              <input type="number" placeholder="Max ₹" value={maxRent} onChange={(e) => setMaxRent(e.target.value)} style={{ ...uiStyles.input, width: 105, height: 38, marginBottom: 0, padding: '7px 10px' }} />
+              <select value={houseFacing} onChange={(e) => setHouseFacing(e.target.value)} style={{ ...uiStyles.input, width: 132, height: 38, marginBottom: 0, padding: '7px 10px', color: '#0f172a' }}>
                 <option value="">Any Facing</option>
                 <option value="EAST">East Facing</option>
                 <option value="NORTH">North Facing</option>
@@ -152,13 +152,13 @@ const PublicBrowsePage = () => {
                 <option value="WEST">West Facing</option>
                 <option value="SOUTH">South Facing</option>
               </select>
-              <select value={genderPreference} onChange={(e) => setGenderPreference(e.target.value)} style={{ ...uiStyles.input, width: 124, marginBottom: 0, padding: '8px 10px' }}>
+              <select value={genderPreference} onChange={(e) => setGenderPreference(e.target.value)} style={{ ...uiStyles.input, width: 132, height: 38, marginBottom: 0, padding: '7px 10px', color: '#0f172a' }}>
                 <option value="">Any Residents</option>
                 <option value="CO_ED">Co-Ed</option>
                 <option value="BOYS_ONLY">Boys Only</option>
                 <option value="GIRLS_ONLY">Girls Only</option>
               </select>
-              <button onClick={runClassicSearch} style={{ ...uiStyles.btnSecondary, padding: '8px 14px' }}>Filter</button>
+              <button onClick={runClassicSearch} style={{ ...uiStyles.btnSecondary, height: 38, padding: '7px 16px' }}>Filter</button>
             </div>
           </div>
 
@@ -202,7 +202,7 @@ const PublicBrowsePage = () => {
         )}
 
         {compareIds.length >= 2 && (
-          <div style={{ ...uiStyles.card, background: '#ecfdf5', border: '1px solid #86efac', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 16px' }}>
+          <div style={{ ...uiStyles.card, background: '#ecfdf5', border: '1px solid #86efac', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, padding: '10px 16px' }}>
             <span style={{ fontSize: 13.5, color: '#166534', fontWeight: 700 }}>
               ⚖️ {compareIds.length} properties selected for side-by-side AI comparison
             </span>
@@ -219,7 +219,7 @@ const PublicBrowsePage = () => {
             const isSaved = savedIds.includes(p.id);
             const inCompare = compareIds.includes(p.id);
             return (
-              <div key={p.id} className="card-3d" style={uiStyles.card}>
+              <div key={p.id} className="card-3d" style={{ ...uiStyles.card, display: 'flex', flexDirection: 'column', marginBottom: 0 }}>
                 {p.coverPhotoUrl && (
                   <div style={{ overflow: 'hidden', borderRadius: 10, marginBottom: 10 }}>
                     <img className="pan-360-img" src={resolveMediaUrl(p.coverPhotoUrl)} alt={p.name} style={{ width: '100%', height: 155, objectFit: 'cover', display: 'block' }} />
@@ -257,7 +257,7 @@ const PublicBrowsePage = () => {
                   </div>
                 )}
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 10, paddingTop: 10, borderTop: '1px solid #f1f5f9', gap: 8 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', marginTop: 'auto', paddingTop: 10, borderTop: '1px solid #f1f5f9', gap: 8 }}>
                   <div>
                     <strong style={{ fontSize: 16, color: '#1d4ed8' }}>{p.minRent ? `From ₹${p.minRent}/mo` : 'Rent N/A'}</strong>
                     {p.totalBeds > 0 && p.availableBeds === 0 ? (
@@ -285,7 +285,7 @@ const PublicBrowsePage = () => {
 
         {selected && (
           <div className="card-3d" style={{ ...uiStyles.card, border: '2px solid #1d4ed8', marginTop: 20 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
               <h2 style={{ margin: 0 }}>🏷️ Verified Property Passport: {selected.name}</h2>
               <button style={uiStyles.btnSecondary} onClick={() => setSelected(null)}>Close</button>
             </div>

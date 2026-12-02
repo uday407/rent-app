@@ -442,22 +442,24 @@ const AdminDashboard = () => {
         <div style={uiStyles.card}>
           <h3 style={{ marginTop: 0 }}>Platform Users ({users.length})</h3>
           {users.map((u) => (
-            <div key={u.id} style={{ padding: '10px 0', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div>
+            <div key={u.id} style={{ padding: '12px 0', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+              <div className="rm-wrap-anywhere" style={{ flex: '1 1 240px' }}>
                 <strong>{u.fullName}</strong> <span style={{ fontSize: 12.5, color: '#64748b' }}>({u.email})</span>
-                <span style={{ ...statusStyle(u.role), marginLeft: 8 }}>{u.role}</span>
-                {u.aadhaarStatus && u.aadhaarStatus !== 'UNVERIFIED' && (
-                  <span style={{ ...statusStyle(u.aadhaarStatus === 'VERIFIED' ? 'APPROVED' : 'PENDING'), marginLeft: 6 }}>
-                    Aadhaar: {u.aadhaarStatus}{u.aadhaarLast4 ? ` (••${u.aadhaarLast4})` : ''}
-                  </span>
-                )}
-                {u.aadhaarDocUrl && (
-                  <a href={resolveMediaUrl(u.aadhaarDocUrl)} target="_blank" rel="noreferrer" style={{ fontSize: 12, marginLeft: 8, color: '#1d4ed8' }}>
-                    View Aadhaar Doc
-                  </a>
-                )}
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginTop: 4 }}>
+                  <span style={statusStyle(u.role)}>{u.role}</span>
+                  {u.aadhaarStatus && u.aadhaarStatus !== 'UNVERIFIED' && (
+                    <span style={statusStyle(u.aadhaarStatus === 'VERIFIED' ? 'APPROVED' : 'PENDING')}>
+                      Aadhaar: {u.aadhaarStatus}{u.aadhaarLast4 ? ` (••${u.aadhaarLast4})` : ''}
+                    </span>
+                  )}
+                  {u.aadhaarDocUrl && (
+                    <a href={resolveMediaUrl(u.aadhaarDocUrl)} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: '#1d4ed8' }}>
+                      View Aadhaar Doc
+                    </a>
+                  )}
+                </div>
               </div>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                 {u.role === 'TENANT' && u.aadhaarStatus === 'SUBMITTED' && (
                   <button
                     style={uiStyles.btnSuccess}

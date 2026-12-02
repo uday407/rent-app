@@ -741,8 +741,8 @@ const LandlordDashboard = () => {
             <h3 style={{ marginTop: 0 }}>Tenant-Wise Rent Ledger</h3>
             {payments.length === 0 && <p style={{ color: '#64748b' }}>No rent records yet.</p>}
             {payments.map((p) => (
-              <div key={p.id} style={{ padding: 12, borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div>
+              <div key={p.id} style={{ padding: 12, borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                <div className="rm-wrap-anywhere" style={{ flex: '1 1 220px' }}>
                   <strong>{p.tenantName}</strong> — {p.propertyName} ({p.bedNumber}) • {p.billingMonth}
                   <div style={{ fontSize: 12.5, color: '#475569' }}>Due: ₹{p.amountDue} | Paid: ₹{p.amountPaid} | Pending: ₹{p.pendingAmount}</div>
                 </div>

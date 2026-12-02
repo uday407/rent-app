@@ -16,6 +16,16 @@ button, input, select, textarea {
   font-family: inherit;
 }
 
+input, select, textarea {
+  color: #0f172a;
+}
+
+.rm-wrap-anywhere {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  min-width: 0;
+}
+
 button:disabled {
   opacity: 0.6;
   cursor: not-allowed;

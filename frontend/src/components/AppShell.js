@@ -54,6 +54,7 @@ export const uiStyles = {
     fontSize: 14,
     marginBottom: 10,
     background: '#fff',
+    color: '#0f172a',
   },
   btnPrimary: {
     padding: '9px 18px',

@@ -132,7 +132,7 @@ const AgentDashboard = () => {
           {queue.length === 0 && <p style={{ color: '#64748b' }}>No properties awaiting verification.</p>}
           {queue.map((p) => (
             <div key={p.id} style={uiStyles.card}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 8 }}>
                 <div>
                   <strong style={{ fontSize: 17 }}>{p.name}</strong>
                   <div style={{ fontSize: 13, color: '#64748b' }}>📍 {p.addressLine}, {p.area}, {p.city} • Landlord: {p.landlordName}</div>
@@ -181,7 +181,7 @@ const AgentDashboard = () => {
           {tickets.length === 0 && <p style={{ color: '#64748b' }}>No maintenance tickets assigned to you yet.</p>}
           {tickets.map((t) => (
             <div key={t.id} style={uiStyles.card}>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                 <strong>#{t.id} {t.title}</strong>
                 <span style={statusStyle(t.status)}>{t.status}</span>
               </div>

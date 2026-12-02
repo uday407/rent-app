@@ -566,7 +566,7 @@ const TenantDashboard = () => {
               const isSaved = savedIds.includes(p.id);
               const isCompared = compareIds.includes(p.id);
               return (
-                <div key={p.id} className="card-3d" style={uiStyles.card}>
+                <div key={p.id} className="card-3d" style={{ ...uiStyles.card, display: 'flex', flexDirection: 'column', marginBottom: 0 }}>
                   {p.coverPhotoUrl && (
                     <div style={{ overflow: 'hidden', borderRadius: 10, marginBottom: 10 }}>
                       <img className="pan-360-img" src={resolveMediaUrl(p.coverPhotoUrl)} alt={p.name} style={{ width: '100%', height: 155, objectFit: 'cover', display: 'block' }} />
@@ -606,7 +606,7 @@ const TenantDashboard = () => {
                   <div style={{ fontSize: 13, color: '#64748b', margin: '6px 0' }}>📍 {p.area}, {p.city} • {p.propertyType?.replace('_', ' ')}</div>
                   <p style={{ fontSize: 13, color: '#475569' }}>{p.description}</p>
                   <div style={{ fontSize: 12, color: '#64748b', marginBottom: 10 }}>Amenities: {p.amenities || 'Standard'}</div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 'auto', paddingTop: 10, borderTop: '1px solid #f1f5f9' }}>
                     <div>
                       <strong style={{ color: '#1d4ed8', fontSize: 16 }}>{p.minRent ? `₹${p.minRent}+ /mo` : 'Check beds'}</strong>
                       {p.totalBeds > 0 && p.availableBeds === 0 ? (
@@ -626,7 +626,7 @@ const TenantDashboard = () => {
 
           {selectedProperty && (
             <div style={{ ...uiStyles.card, border: '2px solid #1d4ed8', marginTop: 18 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                 <h2 style={{ margin: 0 }}>🏷️ Property Passport: {selectedProperty.name}</h2>
                 <button style={uiStyles.btnSecondary} onClick={() => setSelectedProperty(null)}>Close</button>
               </div>
@@ -866,7 +866,7 @@ const TenantDashboard = () => {
 
           <div>
             <div style={uiStyles.card}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                 <h3 style={{ margin: 0 }}>Recommended Roommates</h3>
                 <button style={uiStyles.btnSecondary} onClick={findMatches}>Refresh Matches</button>
               </div>
@@ -874,7 +874,7 @@ const TenantDashboard = () => {
               {matches.length === 0 && <p style={{ fontSize: 13, color: '#64748b' }}>Click "Save & Find Compatible Roommates" to view matches.</p>}
               {matches.map((m) => (
                 <div key={m.userId} style={{ padding: 12, borderRadius: 10, border: '1px solid #e2e8f0', marginBottom: 10, background: '#f8fafc' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                     <div>
                       <strong>{m.fullName}</strong> <span style={{ fontSize: 12, color: '#64748b' }}>({m.occupationType?.replace('_', ' ')})</span>
                       {m.aadhaarStatus === 'VERIFIED' && (
