@@ -71,6 +71,27 @@ const LegalPoliciesPage = ({ defaultSection }) => {
               <li><strong>Safety &amp; Acceptable Use:</strong> Spam, fake listings, scraping, unauthorized automated requests, or misuse of roommate contact features will lead to immediate account suspension.</li>
               <li><strong>Admin Moderation:</strong> Platform Admins may approve/reject listings, moderate or remove inappropriate listing photos (logged with reason), and adjudicate deposit disputes using Move-In/Move-Out audit evidence.</li>
             </ul>
+
+            <h3 style={{ marginTop: 16, marginBottom: 6, fontSize: 15, color: '#1e3a8a' }}>🏡 Landlord / Owner Responsibilities</h3>
+            <ul style={{ fontSize: 13.5, color: '#334155', lineHeight: 1.8 }}>
+              <li>Must be the legal owner or authorized manager of every property, room, and bed listed.</li>
+              <li>Must upload only original, self-captured property photos (watermarked images or screenshots from third-party websites are strictly prohibited and subject to removal).</li>
+              <li>Must keep bed availability, pricing, house rules, and Payout UPI ID accurate, and pause listings (<code>INACTIVE</code>) during maintenance, renovation, or closure.</li>
+              <li>Must promptly verify genuine Tenant UPI UTR receipts and settle security deposits fairly upon lease completion.</li>
+            </ul>
+
+            <h3 style={{ marginTop: 14, marginBottom: 6, fontSize: 15, color: '#1e3a8a' }}>🎒 Tenant Responsibilities</h3>
+            <ul style={{ fontSize: 13.5, color: '#334155', lineHeight: 1.8 }}>
+              <li>Provide accurate profile information and genuine payment UTR references when paying deposits or monthly rent.</li>
+              <li>Abide by agreed House Rules, timely monthly rent schedules, and the lease Notice Period terms before move-out.</li>
+              <li>Capture honest Move-In and Move-Out condition photos and use roommate chat respectfully without harassment or spam.</li>
+            </ul>
+
+            <h3 style={{ marginTop: 14, marginBottom: 6, fontSize: 15, color: '#1e3a8a' }}>⚖️ Intellectual Property &amp; Grievance Support</h3>
+            <p style={{ fontSize: 13.5, color: '#475569', lineHeight: 1.7, marginBottom: 0 }}>
+              All platform software, UI components, and original icons are proprietary to <strong>{t('brand')}</strong>, while bundled open-source libraries remain licensed under their respective MIT, ISC, Apache 2.0, and BSD notices. For copyright takedowns, privacy requests, or support, contact the platform Grievance Support team at{' '}
+              <strong>{process.env.REACT_APP_SUPPORT_EMAIL || 'support@roommatematch.app'}</strong> or raise an issue through the in-app Admin Dispute portal.
+            </p>
           </div>
         )}
 
