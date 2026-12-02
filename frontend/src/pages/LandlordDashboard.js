@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { propertyAPI, roomBedAPI, bookingAPI, financeAPI, maintenanceAPI, operationsAPI, paymentGatewayAPI, aiAPI, resolveMediaUrl } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { AppShell, uiStyles, statusStyle } from '../components/AppShell';
+import { HyderabadSkyline } from '../components/HeritageMotifs';
 
 const HOUSE_ITEM_OPTIONS = ['Fridge', 'Washing Machine', 'Water Purifier', 'Gas Stove', 'Geyser', 'WiFi Router', 'Sofa', 'Dining Table', 'CCTV', 'Power Backup', 'TV', 'Microwave'];
 const ROOM_ITEM_OPTIONS = ['AC', 'Attached Bathroom', 'Balcony', 'Wardrobe', 'Ceiling Fan', 'Study Table', 'Mirror', 'Curtains'];
@@ -255,14 +256,22 @@ const LandlordDashboard = () => {
 
   return (
     <AppShell title="Landlord Portal" accentColor="#7c3aed" tabs={TABS} activeTab={tab} onTabChange={setTab} alertMsg={msg} onClearAlert={() => setMsg('')}>
-      <div style={uiStyles.statGrid}>
+      <div style={{ ...uiStyles.card, position: 'relative', overflow: 'hidden', background: 'linear-gradient(125deg, #1e1b4b 0%, #5b21b6 62%, #9a3412 100%)', color: '#fff', padding: '14px 20px', marginBottom: 16 }}>
+        <HyderabadSkyline opacity={0.16} style={{ height: 70 }} />
+        <div style={{ position: 'relative', zIndex: 1 }}>
+          <div style={{ fontSize: 11.5, fontWeight: 700, color: '#fde68a', textTransform: 'uppercase', letterSpacing: 0.6 }}>🇮🇳 Partner Owner Portal • 0% Direct UPI Rent &amp; Deposits</div>
+          <div style={{ fontSize: 14, opacity: 0.94, marginTop: 2 }}>List verified PGs, hostels &amp; shared flats across Hyderabad and India — track beds, UTRs &amp; rent effortlessly.</div>
+        </div>
+      </div>
+
+      <div className="rm-stagger" style={uiStyles.statGrid}>
         {[
           { label: 'Total Properties', val: properties.length, color: '#7c3aed' },
           { label: 'Total Beds', val: totalBeds, color: '#1d4ed8' },
           { label: 'Available Beds', val: availBeds, color: '#16a34a' },
           { label: 'Occupied Beds', val: occupiedBeds, color: '#d97706' },
         ].map((s) => (
-          <div key={s.label} style={{ ...uiStyles.card, textAlign: 'center', marginBottom: 0, borderTop: `4px solid ${s.color}` }}>
+          <div key={s.label} className="rm-stat-card" style={{ ...uiStyles.card, textAlign: 'center', marginBottom: 0, borderTop: `4px solid ${s.color}` }}>
             <div style={{ fontSize: 30, fontWeight: 800, color: s.color }}>{s.val}</div>
             <div style={{ fontSize: 13, color: '#64748b' }}>{s.label}</div>
           </div>
@@ -272,9 +281,9 @@ const LandlordDashboard = () => {
       {/* TAB 1: PROPERTIES, ROOMS & BEDS */}
       {tab === 'properties' && (
         <div style={{ marginTop: 18 }}>
-          <div style={uiStyles.grid}>
+          <div className="rm-stagger" style={uiStyles.grid}>
             {properties.map((p) => (
-              <div key={p.id} style={uiStyles.card}>
+              <div key={p.id} className="card-3d" style={uiStyles.card}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <h3 style={{ margin: 0 }}>{p.name}</h3>
                   <span style={statusStyle(p.status)}>{p.status?.replace('_', ' ')}</span>

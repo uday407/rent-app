@@ -7,6 +7,7 @@ import AiAssistantWidget from '../components/AiAssistantWidget';
 import LanguageSelector from '../components/LanguageSelector';
 import PropertyMapCard from '../components/PropertyMapCard';
 import ComparePropertiesModal from '../components/ComparePropertiesModal';
+import { TricolorRibbon, IndiaPrideBadge, HyderabadSkyline, HYDERABAD_POPULAR_AREAS } from '../components/HeritageMotifs';
 
 const fairPriceBadge = (tag) => {
   if (tag === 'GREAT_DEAL') return { background: '#dcfce7', color: '#166534', label: '🔥 Great Deal' };
@@ -50,13 +51,15 @@ const PublicBrowsePage = () => {
     });
   };
 
-  const runClassicSearch = async () => {
+  const runClassicSearch = async (overrideCity, overrideArea) => {
+    const searchCity = overrideCity !== undefined ? overrideCity : city;
+    const searchArea = overrideArea !== undefined ? overrideArea : area;
     setLoading(true);
     setAiSummary('');
     try {
       const res = await propertyAPI.search({
-        city: city || undefined,
-        area: area || undefined,
+        city: searchCity || undefined,
+        area: searchArea || undefined,
         maxRent: maxRent || undefined,
         houseFacing: houseFacing || undefined,
         genderPreference: genderPreference || undefined,
@@ -64,6 +67,15 @@ const PublicBrowsePage = () => {
       setRankedItems(res.data.map((p) => ({ property: p, matchScore: null, fairPriceTag: 'FAIR_PRICE', matchReasons: [] })));
     } catch (e) {}
     setLoading(false);
+  };
+
+  const quickHyderabadFilter = (chosenArea) => {
+    const isSame = area.toLowerCase() === chosenArea.toLowerCase() && city.toLowerCase() === 'hyderabad';
+    const nextCity = isSame ? '' : 'Hyderabad';
+    const nextArea = isSame ? '' : chosenArea;
+    setCity(nextCity);
+    setArea(nextArea);
+    runClassicSearch(nextCity, nextArea);
   };
 
   const runAiSearch = async (customQuery) => {
@@ -93,11 +105,13 @@ const PublicBrowsePage = () => {
 
   return (
     <div style={uiStyles.page}>
+      <TricolorRibbon />
       <header className="rm-topbar" style={uiStyles.topbar}>
-        <div style={uiStyles.brand}>
-          <span style={{ fontSize: 22 }}>🏠</span>
+        <div style={{ ...uiStyles.brand, flexWrap: 'wrap' }}>
+          <img src="/app-icon.svg" alt="Roommate Match" style={{ width: 28, height: 28, borderRadius: 7 }} />
           <span>{t('brand')}</span>
           <span style={{ ...uiStyles.rolePill, background: '#dbeafe', color: '#1e40af' }}>{t('tagline')}</span>
+          <IndiaPrideBadge compact />
         </div>
         <div className="rm-topbar-actions">
           <LanguageSelector />
@@ -106,11 +120,15 @@ const PublicBrowsePage = () => {
         </div>
       </header>
 
-      <div className="rm-shell">
-        {/* 3D Animated Hero Section */}
+      <div className="rm-shell rm-tab-stage">
+        {/* Deccan & Indian Heritage Animated Hero Section */}
         <div style={{
           ...uiStyles.card,
-          background: 'linear-gradient(125deg, #0f172a 0%, #1d4ed8 52%, #4338ca 100%)',
+          position: 'relative',
+          overflow: 'hidden',
+          background: 'linear-gradient(128deg, #0b1120 0%, #1e3a8a 46%, #312e81 74%, #9a3412 100%)',
+          border: '1px solid rgba(251, 191, 36, 0.35)',
+          boxShadow: '0 18px 42px rgba(15, 23, 42, 0.2)',
           color: '#fff',
           marginBottom: 22,
           padding: 28,
@@ -119,12 +137,27 @@ const PublicBrowsePage = () => {
           gap: 24,
           alignItems: 'center',
         }}>
-          <div>
-            <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', color: '#bfdbfe', marginBottom: 6 }}>
-              ✨ 3D Interactive Tour • Google Maps • 0% Direct UPI / Razorpay
+          <HyderabadSkyline opacity={0.20} />
+          <div style={{ position: 'relative', zIndex: 1 }}>
+            <div style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '4px 10px',
+              borderRadius: 999,
+              background: 'rgba(255, 153, 51, 0.2)',
+              border: '1px solid rgba(251, 191, 36, 0.45)',
+              fontSize: 11.5,
+              fontWeight: 700,
+              letterSpacing: 0.7,
+              textTransform: 'uppercase',
+              color: '#fde68a',
+              marginBottom: 8,
+            }}>
+              🇮🇳 Built in Hyderabad • Charminar to HITEC City &amp; All India
             </div>
             <h1 style={{ margin: '0 0 8px', fontSize: 28, lineHeight: 1.2 }}>{t('heroTitle')}</h1>
-            <p style={{ margin: '0 0 18px', opacity: 0.92, fontSize: 13.8 }}>{t('heroSubtitle')}</p>
+            <p style={{ margin: '0 0 16px', opacity: 0.94, fontSize: 13.8 }}>{t('heroSubtitle')}</p>
 
             {/* AI Natural Language Search */}
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
@@ -158,12 +191,31 @@ const PublicBrowsePage = () => {
                 <option value="BOYS_ONLY">Boys Only</option>
                 <option value="GIRLS_ONLY">Girls Only</option>
               </select>
-              <button onClick={runClassicSearch} style={{ ...uiStyles.btnSecondary, height: 38, padding: '7px 16px' }}>Filter</button>
+              <button onClick={() => runClassicSearch()} style={{ ...uiStyles.btnSecondary, height: 38, padding: '7px 16px' }}>Filter</button>
+            </div>
+
+            {/* Hyderabad Popular Tech & Student Hubs Quick Filter */}
+            <div style={{ marginTop: 12, display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+              <span style={{ fontSize: 11.5, fontWeight: 700, color: '#fde68a', marginRight: 2 }}>Explore Hyderabad:</span>
+              {HYDERABAD_POPULAR_AREAS.map((hub) => {
+                const isSelected = area.toLowerCase() === hub.area.toLowerCase() && city.toLowerCase() === 'hyderabad';
+                return (
+                  <button
+                    key={hub.area}
+                    type="button"
+                    className={`rm-area-chip ${isSelected ? 'active' : ''}`}
+                    onClick={() => quickHyderabadFilter(hub.area)}
+                  >
+                    <span>{hub.icon}</span>
+                    <span>{hub.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {/* 3D Floating Spotlight Card */}
-          <div className="hero-3d-stage" style={{ display: 'flex', justifyContent: 'center' }}>
+          <div className="hero-3d-stage" style={{ display: 'flex', justifyContent: 'center', position: 'relative', zIndex: 1 }}>
             <div className="hero-3d-card" style={{
               background: 'rgba(255,255,255,0.12)',
               backdropFilter: 'blur(14px)',
@@ -213,7 +265,7 @@ const PublicBrowsePage = () => {
           </div>
         )}
 
-        <div style={uiStyles.grid}>
+        <div className="rm-stagger" style={uiStyles.grid}>
           {rankedItems.map(({ property: p, matchScore, fairPriceTag, matchReasons }) => {
             const fp = fairPriceBadge(fairPriceTag);
             const isSaved = savedIds.includes(p.id);
@@ -323,7 +375,7 @@ const PublicBrowsePage = () => {
                 <strong>Field Verification:</strong> {selected.verificationNotes}
               </div>
             )}
-            <div style={uiStyles.grid}>
+            <div className="rm-stagger" style={uiStyles.grid}>
               {(selected.rooms || []).map((r) => (
                 <div key={r.id} style={{ background: '#f8fafc', padding: 14, borderRadius: 10, border: '1px solid #e2e8f0' }}>
                   <strong>Room {r.roomNumber} ({r.roomType})</strong>
@@ -366,12 +418,18 @@ const PublicBrowsePage = () => {
         )}
       </div>
 
-      <footer style={{ textAlign: 'center', padding: '18px 20px 30px', borderTop: '1px solid #e2e8f0', color: '#64748b', fontSize: 12.5, background: '#fff' }}>
-        <Link to="/terms" style={{ color: '#475569', textDecoration: 'none', fontWeight: 600 }}>Terms &amp; Conditions</Link>
-        {' • '}
-        <Link to="/privacy" style={{ color: '#475569', textDecoration: 'none', fontWeight: 600 }}>Privacy &amp; Aadhaar Policy</Link>
-        {' • '}
-        <Link to="/refund-policy" style={{ color: '#475569', textDecoration: 'none', fontWeight: 600 }}>Deposit &amp; Refund Policy</Link>
+      <footer style={{ position: 'relative', overflow: 'hidden', textAlign: 'center', padding: '24px 20px 34px', borderTop: '1px solid rgba(217,119,6,0.22)', color: '#475569', fontSize: 12.5, background: 'linear-gradient(180deg, rgba(255,253,249,0.85), rgba(254,243,199,0.34))' }}>
+        <HyderabadSkyline color="#1e3a8a" accent="#d97706" opacity={0.07} style={{ height: 70, maxWidth: 460, left: '50%', transform: 'translateX(-50%)' }} />
+        <div style={{ position: 'relative', zIndex: 1, fontWeight: 700, color: '#0f172a', marginBottom: 6 }}>
+          🇮🇳 Built with Pride in Hyderabad — City of Pearls • Serving Shared Living Across India
+        </div>
+        <div style={{ position: 'relative', zIndex: 1 }}>
+          <Link to="/terms" style={{ color: '#475569', textDecoration: 'none', fontWeight: 600 }}>Terms &amp; Conditions</Link>
+          {' • '}
+          <Link to="/privacy" style={{ color: '#475569', textDecoration: 'none', fontWeight: 600 }}>Privacy &amp; Aadhaar Policy</Link>
+          {' • '}
+          <Link to="/refund-policy" style={{ color: '#475569', textDecoration: 'none', fontWeight: 600 }}>Deposit &amp; Refund Policy</Link>
+        </div>
       </footer>
 
       <ComparePropertiesModal open={showCompare} propertyIds={compareIds} onClose={() => setShowCompare(false)} />

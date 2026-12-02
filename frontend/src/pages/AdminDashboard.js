@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { adminAPI, propertyAPI, maintenanceAPI, bookingAPI, operationsAPI, financeAPI, resolveMediaUrl } from '../services/api';
 import { AppShell, uiStyles, statusStyle } from '../components/AppShell';
+import { HyderabadSkyline } from '../components/HeritageMotifs';
 
 const TABS = [
   { key: 'dashboard', label: '📊 Overview' },
@@ -201,8 +202,16 @@ const AdminDashboard = () => {
 
   return (
     <AppShell title="Admin Control Center" accentColor="#0f172a" tabs={TABS} activeTab={tab} onTabChange={setTab} alertMsg={msg} onClearAlert={() => setMsg('')}>
+      <div style={{ ...uiStyles.card, position: 'relative', overflow: 'hidden', background: 'linear-gradient(125deg, #0b1120 0%, #1e3a8a 60%, #9a3412 100%)', color: '#fff', padding: '14px 20px', marginBottom: 16 }}>
+        <HyderabadSkyline opacity={0.16} style={{ height: 68 }} />
+        <div style={{ position: 'relative', zIndex: 1 }}>
+          <div style={{ fontSize: 11.5, fontWeight: 700, color: '#fde68a', textTransform: 'uppercase', letterSpacing: 0.6 }}>🇮🇳 Platform Command &amp; Governance • Hyderabad HQ</div>
+          <div style={{ fontSize: 13.8, opacity: 0.94, marginTop: 2 }}>Approve verified listings, safeguard Aadhaar KYC &amp; audit logs, moderate photos, and resolve disputes cleanly.</div>
+        </div>
+      </div>
+
       {tab === 'dashboard' && (
-        <div style={uiStyles.statGrid}>
+        <div className="rm-stagger" style={uiStyles.statGrid}>
           {[
             { label: 'Total Users', val: stats.totalUsers, color: '#1d4ed8' },
             { label: 'Tenants', val: stats.tenants, color: '#16a34a' },
@@ -213,7 +222,7 @@ const AdminDashboard = () => {
             { label: 'Available Beds', val: `${stats.availableBeds ?? 0}/${stats.totalBeds ?? 0}`, color: '#0284c7' },
             { label: 'Open Disputes', val: stats.openDisputes, color: '#b91c1c' },
           ].map((s) => (
-            <div key={s.label} style={{ ...uiStyles.card, textAlign: 'center', marginBottom: 0, borderTop: `4px solid ${s.color}` }}>
+            <div key={s.label} className="rm-stat-card" style={{ ...uiStyles.card, textAlign: 'center', marginBottom: 0, borderTop: `4px solid ${s.color}` }}>
               <div style={{ fontSize: 30, fontWeight: 800, color: s.color }}>{s.val ?? '—'}</div>
               <div style={{ fontSize: 13, color: '#64748b' }}>{s.label}</div>
             </div>
@@ -222,10 +231,10 @@ const AdminDashboard = () => {
       )}
 
       {tab === 'properties' && (
-        <div>
+        <div className="rm-stagger">
           <h3>All Properties & Approval Queue</h3>
           {properties.map((p) => (
-            <div key={p.id} style={uiStyles.card}>
+            <div key={p.id} className="card-3d" style={uiStyles.card}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10 }}>
                 <div>
                   <strong style={{ fontSize: 16 }}>{p.name}</strong> — {p.area}, {p.city}

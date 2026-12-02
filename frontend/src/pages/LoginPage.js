@@ -5,6 +5,7 @@ import { authAPI } from '../services/api';
 import { useNavigate, Link } from 'react-router-dom';
 import { uiStyles } from '../components/AppShell';
 import LanguageSelector from '../components/LanguageSelector';
+import { TricolorRibbon, IndiaPrideBadge, HyderabadSkyline } from '../components/HeritageMotifs';
 
 const LoginPage = () => {
   const { login } = useAuth();
@@ -80,20 +81,28 @@ const LoginPage = () => {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg, #eff6ff 0%, #eef2ff 50%, #f8fafc 100%)', padding: 20 }}>
-      <div className="card-3d" style={{ background: '#fff', padding: 36, borderRadius: 18, boxShadow: '0 18px 50px rgba(15,23,42,0.1)', width: 440, maxWidth: '100%', border: '1px solid #e2e8f0' }}>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
-          <LanguageSelector />
+    <div className="rm-auth-bg">
+      <div className="rm-auth-orb-left" aria-hidden="true" />
+      <div className="rm-auth-orb-right" aria-hidden="true" />
+      <div className="card-3d" style={{ position: 'relative', overflow: 'hidden', background: 'rgba(255,255,255,0.97)', backdropFilter: 'blur(12px)', borderRadius: 20, boxShadow: '0 22px 55px rgba(15,23,42,0.12)', width: 450, maxWidth: '100%', border: '1px solid rgba(217,119,6,0.22)' }}>
+        <TricolorRibbon height={4} />
+        <div style={{ position: 'relative', overflow: 'hidden', background: 'linear-gradient(125deg, #0b1120 0%, #1e3a8a 60%, #9a3412 100%)', padding: '18px 24px 20px', color: '#fff', textAlign: 'center' }}>
+          <HyderabadSkyline opacity={0.22} style={{ height: 76 }} />
+          <div style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, gap: 8 }}>
+            <IndiaPrideBadge compact />
+            <LanguageSelector />
+          </div>
+          <div style={{ position: 'relative', zIndex: 1 }}>
+            <img src="/app-icon.svg" alt="Roommate Match" style={{ width: 40, height: 40, borderRadius: 11, boxShadow: '0 6px 18px rgba(0,0,0,0.35)' }} />
+            <h1 style={{ margin: '6px 0 3px', fontSize: 23, fontWeight: 800, color: '#fff' }}>
+              {forgotMode ? 'Reset Password' : t('brand')}
+            </h1>
+            <p style={{ margin: 0, color: '#e2e8f0', fontSize: 13 }}>
+              {forgotMode ? 'Verify your email with a 6-digit code to set a new password' : t('loginSubtitle')}
+            </p>
+          </div>
         </div>
-        <div style={{ textAlign: 'center', marginBottom: 24 }}>
-          <div style={{ fontSize: 38 }}>{forgotMode ? '🔐' : '🏠'}</div>
-          <h1 style={{ margin: '6px 0 4px', fontSize: 24, fontWeight: 800, color: '#0f172a' }}>
-            {forgotMode ? 'Reset Password' : t('brand')}
-          </h1>
-          <p style={{ margin: 0, color: '#64748b', fontSize: 13.5 }}>
-            {forgotMode ? 'Verify your email with a 6-digit code to set a new password' : t('loginSubtitle')}
-          </p>
-        </div>
+        <div style={{ padding: '24px 32px 30px' }}>
 
         {error && (
           <div style={{ background: '#fef2f2', color: '#991b1b', padding: '10px 14px', borderRadius: 8, marginBottom: 16, fontSize: 13.5, border: '1px solid #fecaca' }}>
@@ -238,6 +247,7 @@ const LoginPage = () => {
           <Link to="/privacy" style={{ color: '#64748b' }}>Privacy &amp; Aadhaar</Link>
           {' • '}
           <Link to="/refund-policy" style={{ color: '#64748b' }}>Refund Policy</Link>
+        </div>
         </div>
       </div>
     </div>

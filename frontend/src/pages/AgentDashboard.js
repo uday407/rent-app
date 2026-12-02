@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { propertyAPI, maintenanceAPI, bookingAPI, operationsAPI, resolveMediaUrl } from '../services/api';
 import { AppShell, uiStyles, statusStyle } from '../components/AppShell';
+import { HyderabadSkyline } from '../components/HeritageMotifs';
 
 const TABS = [
   { key: 'verify', label: '🔍 Property Verification Queue' },
@@ -126,12 +127,20 @@ const AgentDashboard = () => {
 
   return (
     <AppShell title="Field Agent Portal" accentColor="#d97706" tabs={TABS} activeTab={tab} onTabChange={setTab} alertMsg={msg} onClearAlert={() => setMsg('')}>
+      <div style={{ ...uiStyles.card, position: 'relative', overflow: 'hidden', background: 'linear-gradient(125deg, #78350f 0%, #b45309 55%, #1e3a8a 100%)', color: '#fff', padding: '14px 20px', marginBottom: 16 }}>
+        <HyderabadSkyline opacity={0.16} style={{ height: 68 }} />
+        <div style={{ position: 'relative', zIndex: 1 }}>
+          <div style={{ fontSize: 11.5, fontWeight: 700, color: '#fde68a', textTransform: 'uppercase', letterSpacing: 0.6 }}>🛡️ Physical Trust &amp; Audit Force • Hyderabad &amp; Pan-India</div>
+          <div style={{ fontSize: 13.8, opacity: 0.94, marginTop: 2 }}>On-ground inspection keeps listings 100% genuine and security deposits fair for every resident.</div>
+        </div>
+      </div>
+
       {tab === 'verify' && (
-        <div>
+        <div className="rm-stagger">
           <h3>Properties Pending Physical Verification</h3>
           {queue.length === 0 && <p style={{ color: '#64748b' }}>No properties awaiting verification.</p>}
           {queue.map((p) => (
-            <div key={p.id} style={uiStyles.card}>
+            <div key={p.id} className="card-3d" style={uiStyles.card}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 8 }}>
                 <div>
                   <strong style={{ fontSize: 17 }}>{p.name}</strong>

@@ -4,6 +4,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useNavigate, Link } from 'react-router-dom';
 import { uiStyles } from '../components/AppShell';
 import LanguageSelector from '../components/LanguageSelector';
+import { TricolorRibbon, IndiaPrideBadge, HyderabadSkyline } from '../components/HeritageMotifs';
 
 const ROLES = [
   { value: 'TENANT', label: 'Tenant — Find Verified Rooms, Beds & Roommates' },
@@ -92,22 +93,30 @@ const RegisterPage = () => {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg, #eff6ff 0%, #eef2ff 50%, #f8fafc 100%)', padding: 20 }}>
-      <div className="card-3d" style={{ background: '#fff', padding: 34, borderRadius: 18, boxShadow: '0 18px 45px rgba(15,23,42,0.09)', width: 580, maxWidth: '100%', border: '1px solid #e2e8f0' }}>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 6 }}>
-          <LanguageSelector />
-        </div>
-        <div style={{ textAlign: 'center', marginBottom: 18 }}>
-          <div style={{ fontSize: 32 }}>🏠</div>
-          <h2 style={{ margin: '6px 0 4px', fontSize: 22, fontWeight: 800 }}>{t('createAccount')}</h2>
-          <p style={{ margin: 0, color: '#64748b', fontSize: 13 }}>
-            Step {step} of 2 — {step === 1 ? 'Basic Info & Role' : `${form.role.replace('_', ' ')} Profile & Preferences`}
-          </p>
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 12 }}>
-            <div style={{ height: 5, width: 90, borderRadius: 99, background: '#1d4ed8' }} />
-            <div style={{ height: 5, width: 90, borderRadius: 99, background: step === 2 ? '#1d4ed8' : '#e2e8f0' }} />
+    <div className="rm-auth-bg">
+      <div className="rm-auth-orb-left" aria-hidden="true" />
+      <div className="rm-auth-orb-right" aria-hidden="true" />
+      <div className="card-3d" style={{ position: 'relative', overflow: 'hidden', background: 'rgba(255,255,255,0.97)', backdropFilter: 'blur(12px)', borderRadius: 20, boxShadow: '0 22px 55px rgba(15,23,42,0.12)', width: 590, maxWidth: '100%', border: '1px solid rgba(217,119,6,0.22)' }}>
+        <TricolorRibbon height={4} />
+        <div style={{ position: 'relative', overflow: 'hidden', background: 'linear-gradient(125deg, #0b1120 0%, #1e3a8a 58%, #9a3412 100%)', padding: '16px 24px 18px', color: '#fff', textAlign: 'center' }}>
+          <HyderabadSkyline opacity={0.22} style={{ height: 74 }} />
+          <div style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 8 }}>
+            <IndiaPrideBadge compact />
+            <LanguageSelector />
+          </div>
+          <div style={{ position: 'relative', zIndex: 1 }}>
+            <img src="/app-icon.svg" alt="Roommate Match" style={{ width: 36, height: 36, borderRadius: 10, boxShadow: '0 6px 16px rgba(0,0,0,0.3)' }} />
+            <h2 style={{ margin: '5px 0 3px', fontSize: 22, fontWeight: 800, color: '#fff' }}>{t('createAccount')}</h2>
+            <p style={{ margin: 0, color: '#e2e8f0', fontSize: 13 }}>
+              Step {step} of 2 — {step === 1 ? 'Basic Info & Role' : `${form.role.replace('_', ' ')} Profile & Preferences`}
+            </p>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 10 }}>
+              <div style={{ height: 5, width: 92, borderRadius: 99, background: '#f59e0b', transition: 'all 0.3s ease' }} />
+              <div style={{ height: 5, width: 92, borderRadius: 99, background: step === 2 ? '#22c55e' : 'rgba(255,255,255,0.28)', transition: 'all 0.3s ease' }} />
+            </div>
           </div>
         </div>
+        <div style={{ padding: '24px 30px 30px' }}>
 
         {error && (
           <div style={{ background: '#fef2f2', color: '#991b1b', padding: '10px 14px', borderRadius: 8, marginBottom: 16, fontSize: 13.5, border: '1px solid #fecaca' }}>
@@ -370,6 +379,7 @@ const RegisterPage = () => {
         <p style={{ textAlign: 'center', marginTop: 16, fontSize: 13.5, color: '#475569' }}>
           Already have an account? <Link to="/login" style={{ color: '#1d4ed8', fontWeight: 600 }}>Sign In</Link>
         </p>
+        </div>
       </div>
     </div>
   );

@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { uiStyles } from '../components/AppShell';
 import LanguageSelector from '../components/LanguageSelector';
 import { useLanguage } from '../context/LanguageContext';
+import { TricolorRibbon, IndiaPrideBadge, HyderabadSkyline } from '../components/HeritageMotifs';
 
 const LegalPoliciesPage = ({ defaultSection }) => {
   const location = useLocation();
@@ -23,21 +24,33 @@ const LegalPoliciesPage = ({ defaultSection }) => {
   }, [location.pathname, defaultSection]);
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f8fafc', color: '#0f172a' }}>
-      <header style={{ background: '#fff', borderBottom: '1px solid #e2e8f0', padding: '14px 28px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-        <Link to="/explore" style={{ display: 'flex', alignItems: 'center', gap: 8, textDecoration: 'none', color: '#0f172a', fontWeight: 800, fontSize: 18 }}>
-          <span>🏠</span>
+    <div style={{ minHeight: '100vh', background: 'transparent', color: '#0f172a' }}>
+      <TricolorRibbon />
+      <header className="rm-topbar" style={uiStyles.topbar}>
+        <Link to="/explore" style={{ display: 'flex', alignItems: 'center', gap: 8, textDecoration: 'none', color: '#0f172a', fontWeight: 800, fontSize: 18, flexWrap: 'wrap' }}>
+          <img src="/app-icon.svg" alt="Roommate Match" style={{ width: 26, height: 26, borderRadius: 6 }} />
           <span>{t('brand')}</span>
           <span style={{ ...uiStyles.badge, background: '#eff6ff', color: '#1d4ed8' }}>Legal &amp; Compliance</span>
+          <IndiaPrideBadge compact />
         </Link>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           <LanguageSelector />
-          <Link to="/explore" style={{ ...uiStyles.btnSecondary, textDecoration: 'none' }}>{t('browseProperties')}</Link>
-          <Link to="/login" style={{ ...uiStyles.btnPrimary, textDecoration: 'none' }}>{t('signIn')}</Link>
+          <Link to="/explore" className="btn-3d" style={{ ...uiStyles.btnSecondary, textDecoration: 'none' }}>{t('browseProperties')}</Link>
+          <Link to="/login" className="btn-3d" style={{ ...uiStyles.btnPrimary, textDecoration: 'none' }}>{t('signIn')}</Link>
         </div>
       </header>
 
-      <div style={{ maxWidth: 920, margin: '28px auto', padding: '0 20px 48px' }}>
+      <div style={{ maxWidth: 920, margin: '24px auto', padding: '0 20px 48px' }}>
+        <div className="card-3d" style={{ position: 'relative', overflow: 'hidden', background: 'linear-gradient(125deg, #0b1120 0%, #1e3a8a 60%, #9a3412 100%)', color: '#fff', borderRadius: 16, padding: '20px 24px', marginBottom: 18, boxShadow: '0 14px 32px rgba(15,23,42,0.14)' }}>
+          <HyderabadSkyline opacity={0.18} style={{ height: 84 }} />
+          <div style={{ position: 'relative', zIndex: 1 }}>
+            <div style={{ fontSize: 11.5, fontWeight: 700, color: '#fde68a', textTransform: 'uppercase', letterSpacing: 0.7 }}>
+              🇮🇳 Built in Hyderabad • Indian DPDP &amp; Transparent Rental Governance
+            </div>
+            <h1 style={{ margin: '4px 0 4px', fontSize: 22 }}>Platform Policies, DPDP Privacy &amp; Dispute Rules</h1>
+            <p style={{ margin: 0, fontSize: 13, color: '#e2e8f0' }}>Clear, fair protection for Tenants, Landlords, and Field Agents across India.</p>
+          </div>
+        </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18 }}>
           {[
             { id: 'terms', label: '📜 Terms & Conditions' },
@@ -57,6 +70,7 @@ const LegalPoliciesPage = ({ defaultSection }) => {
             </button>
           ))}
         </div>
+        <div key={section} className="rm-tab-stage">
 
         {section === 'terms' && (
           <div style={uiStyles.card}>
@@ -122,6 +136,7 @@ const LegalPoliciesPage = ({ defaultSection }) => {
             </ul>
           </div>
         )}
+        </div>
       </div>
     </div>
   );

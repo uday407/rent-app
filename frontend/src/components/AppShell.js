@@ -6,42 +6,44 @@ import { operationsAPI } from '../services/api';
 import ProfileModal from './ProfileModal';
 import AiAssistantWidget from './AiAssistantWidget';
 import LanguageSelector from './LanguageSelector';
+import { TricolorRibbon, IndiaPrideBadge, HyderabadSkyline } from './HeritageMotifs';
 
 export const uiStyles = {
-  page: { minHeight: '100vh', background: '#f4f6fb', color: '#0f172a' },
+  page: { minHeight: '100vh', background: 'transparent', color: '#0f172a' },
   topbar: {
-    background: 'rgba(255,255,255,0.88)',
-    backdropFilter: 'blur(12px)',
-    borderBottom: '1px solid #e2e8f0',
-    padding: '14px 28px',
+    background: 'rgba(255, 253, 249, 0.90)',
+    backdropFilter: 'blur(14px)',
+    borderBottom: '1px solid rgba(217, 119, 6, 0.22)',
+    padding: '13px 28px',
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
     position: 'sticky',
     top: 0,
     zIndex: 50,
+    boxShadow: '0 4px 18px rgba(15, 23, 42, 0.04)',
   },
   brand: { display: 'flex', alignItems: 'center', gap: 10, fontWeight: 800, fontSize: 18, color: '#0f172a' },
-  rolePill: { padding: '4px 10px', borderRadius: 20, fontSize: 11, fontWeight: 700, letterSpacing: 0.5 },
+  rolePill: { padding: '4px 11px', borderRadius: 20, fontSize: 11, fontWeight: 700, letterSpacing: 0.45 },
   shell: { maxWidth: 1220, margin: '0 auto', padding: '24px 20px' },
   tabs: { display: 'flex', gap: 8, marginBottom: 22, flexWrap: 'wrap', borderBottom: '1px solid #e2e8f0', paddingBottom: 12 },
   tab: {
     padding: '9px 16px',
-    borderRadius: 8,
-    border: '1px solid transparent',
-    background: '#ffffff',
+    borderRadius: 10,
+    border: '1px solid #e2e8f0',
+    background: 'rgba(255, 255, 255, 0.9)',
     color: '#475569',
     fontWeight: 600,
     fontSize: 13.5,
     cursor: 'pointer',
   },
-  activeTab: { background: '#1d4ed8', color: '#ffffff', boxShadow: '0 2px 8px rgba(29,78,216,0.25)' },
+  activeTab: { background: 'linear-gradient(135deg, #1d4ed8, #312e81)', color: '#ffffff', borderColor: 'transparent', boxShadow: '0 4px 14px rgba(29,78,216,0.28)' },
   card: {
-    background: '#ffffff',
-    border: '1px solid #e2e8f0',
-    borderRadius: 12,
+    background: 'rgba(255, 255, 255, 0.96)',
+    border: '1px solid rgba(203, 213, 225, 0.85)',
+    borderRadius: 14,
     padding: 20,
-    boxShadow: '0 1px 3px rgba(15,23,42,0.04)',
+    boxShadow: '0 4px 16px rgba(15, 23, 42, 0.05)',
     marginBottom: 16,
   },
   grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(295px, 100%), 1fr))', gap: 16 },
@@ -50,7 +52,7 @@ export const uiStyles = {
     width: '100%',
     padding: '10px 12px',
     border: '1px solid #cbd5e1',
-    borderRadius: 8,
+    borderRadius: 9,
     fontSize: 14,
     marginBottom: 10,
     background: '#fff',
@@ -58,10 +60,10 @@ export const uiStyles = {
   },
   btnPrimary: {
     padding: '9px 18px',
-    background: '#1d4ed8',
+    background: 'linear-gradient(135deg, #1d4ed8, #1e40af)',
     color: '#fff',
     border: 'none',
-    borderRadius: 8,
+    borderRadius: 9,
     fontWeight: 600,
     fontSize: 13.5,
     cursor: 'pointer',
@@ -180,13 +182,15 @@ export const AppShell = ({ title, accentColor = '#1d4ed8', tabs, activeTab, onTa
 
   return (
     <div style={uiStyles.page}>
+      <TricolorRibbon />
       <header className="rm-topbar" style={uiStyles.topbar}>
-        <div style={uiStyles.brand}>
-          <span style={{ fontSize: 22 }}>🏠</span>
+        <div style={{ ...uiStyles.brand, flexWrap: 'wrap' }}>
+          <img src="/app-icon.svg" alt="Roommate Match" style={{ width: 28, height: 28, borderRadius: 7 }} />
           <span>{t('brand')}</span>
           <span style={{ ...uiStyles.rolePill, background: `${accentColor}15`, color: accentColor }}>
             {title}
           </span>
+          <IndiaPrideBadge compact />
         </div>
 
         <div className="rm-topbar-actions">
@@ -274,7 +278,9 @@ export const AppShell = ({ title, accentColor = '#1d4ed8', tabs, activeTab, onTa
           </div>
         )}
 
-        {children}
+        <div key={activeTab} className="rm-tab-stage">
+          {children}
+        </div>
       </main>
 
       {tabs && (
@@ -299,12 +305,18 @@ export const AppShell = ({ title, accentColor = '#1d4ed8', tabs, activeTab, onTa
           })}
         </nav>
       )}
-      <footer style={{ textAlign: 'center', padding: '16px 20px 28px', color: '#64748b', fontSize: 12 }}>
-        <Link to="/terms" style={{ color: '#475569', textDecoration: 'none' }}>Terms &amp; Conditions</Link>
-        {' • '}
-        <Link to="/privacy" style={{ color: '#475569', textDecoration: 'none' }}>Privacy &amp; Aadhaar Policy</Link>
-        {' • '}
-        <Link to="/refund-policy" style={{ color: '#475569', textDecoration: 'none' }}>Refund Policy</Link>
+      <footer style={{ position: 'relative', overflow: 'hidden', textAlign: 'center', padding: '22px 20px 32px', borderTop: '1px solid rgba(217,119,6,0.2)', background: 'linear-gradient(180deg, rgba(255,253,249,0.7), rgba(254,243,199,0.28))', color: '#475569', fontSize: 12.5 }}>
+        <HyderabadSkyline color="#1e3a8a" accent="#d97706" opacity={0.07} style={{ height: 68, maxWidth: 460, left: '50%', transform: 'translateX(-50%)' }} />
+        <div style={{ position: 'relative', zIndex: 1, fontWeight: 700, color: '#0f172a', marginBottom: 6 }}>
+          🇮🇳 Proudly Crafted in Hyderabad • City of Pearls • Serving Verified Shared Living Across India
+        </div>
+        <div style={{ position: 'relative', zIndex: 1 }}>
+          <Link to="/terms" style={{ color: '#475569', textDecoration: 'none', fontWeight: 600 }}>Terms &amp; Conditions</Link>
+          {' • '}
+          <Link to="/privacy" style={{ color: '#475569', textDecoration: 'none', fontWeight: 600 }}>Privacy &amp; Aadhaar Policy</Link>
+          {' • '}
+          <Link to="/refund-policy" style={{ color: '#475569', textDecoration: 'none', fontWeight: 600 }}>Refund Policy</Link>
+        </div>
       </footer>
     </div>
   );

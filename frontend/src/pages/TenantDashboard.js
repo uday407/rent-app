@@ -6,6 +6,7 @@ import { AppShell, uiStyles, statusStyle } from '../components/AppShell';
 import PaymentCheckoutModal from '../components/PaymentCheckoutModal';
 import PropertyMapCard from '../components/PropertyMapCard';
 import ComparePropertiesModal from '../components/ComparePropertiesModal';
+import { HyderabadSkyline } from '../components/HeritageMotifs';
 
 const TenantDashboard = () => {
   const { user } = useAuth();
@@ -505,19 +506,22 @@ const TenantDashboard = () => {
       {/* TAB 1: SEARCH & PROPERTY PASSPORT */}
       {tab === 'search' && (
         <div>
-          <div style={{ ...uiStyles.card, background: 'linear-gradient(125deg, #0f172a, #1d4ed8)', color: '#fff', padding: 18 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: '#bfdbfe', marginBottom: 6 }}>✨ AI NATURAL-LANGUAGE PROPERTY SEARCH</div>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-              <input
-                placeholder="Ask AI: e.g. 'Furnished room in Hyderabad under 9500 with WiFi'"
-                value={aiQuery}
-                onChange={(e) => setAiQuery(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && runAiSearch()}
-                style={{ ...uiStyles.input, flex: 2, minWidth: 220, marginBottom: 0 }}
-              />
-              <button style={{ ...uiStyles.btnSuccess, fontWeight: 700 }} onClick={runAiSearch} disabled={loading}>
-                {loading ? 'Searching...' : '✨ AI Smart Search'}
-              </button>
+          <div style={{ ...uiStyles.card, position: 'relative', overflow: 'hidden', background: 'linear-gradient(125deg, #0b1120 0%, #1d4ed8 58%, #9a3412 100%)', color: '#fff', padding: 20, border: '1px solid rgba(251,191,36,0.3)' }}>
+            <HyderabadSkyline opacity={0.18} style={{ height: 84 }} />
+            <div style={{ position: 'relative', zIndex: 1 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: '#fde68a', marginBottom: 6 }}>🇮🇳 HYDERABAD &amp; PAN-INDIA • ✨ AI NATURAL-LANGUAGE PROPERTY SEARCH</div>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                <input
+                  placeholder="Ask AI: e.g. 'Furnished room in Hyderabad under 9500 with WiFi'"
+                  value={aiQuery}
+                  onChange={(e) => setAiQuery(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && runAiSearch()}
+                  style={{ ...uiStyles.input, flex: 2, minWidth: 220, marginBottom: 0 }}
+                />
+                <button className="btn-3d" style={{ ...uiStyles.btnSuccess, fontWeight: 700 }} onClick={runAiSearch} disabled={loading}>
+                  {loading ? 'Searching...' : '✨ AI Smart Search'}
+                </button>
+              </div>
             </div>
           </div>
 
@@ -559,7 +563,7 @@ const TenantDashboard = () => {
             </div>
           )}
 
-          <div style={uiStyles.grid}>
+          <div className="rm-stagger" style={uiStyles.grid}>
             {properties.length === 0 && <p style={{ color: '#64748b' }}>No approved properties match your filters.</p>}
             {properties.map((p) => {
               const aiItem = aiSearchMeta.rankedMap[p.id];
