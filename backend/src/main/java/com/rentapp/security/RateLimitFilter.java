@@ -32,15 +32,24 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
         String path = request.getRequestURI();
         int limit = 0;
+        String bucket = null;
         if (path.startsWith("/api/auth/")) {
             limit = 45;
+            bucket = "auth";
         } else if (path.startsWith("/api/ai/")) {
             limit = 60;
+            bucket = "ai";
+        } else if (path.startsWith("/api/") && !"/api/health".equals(path)) {
+            limit = 200;
+            bucket = "api";
         }
 
         if (limit > 0) {
-            String key = getClientIp(request) + ":" + (path.startsWith("/api/auth/") ? "auth" : "ai");
             long nowMinute = System.currentTimeMillis() / 60000L;
+            if (counters.size() > 1000) {
+                counters.entrySet().removeIf(entry -> entry.getValue().minute < nowMinute - 1);
+            }
+            String key = getClientIp(request) + ":" + bucket;
             WindowCounter wc = counters.compute(key, (k, existing) -> {
                 if (existing == null || existing.minute != nowMinute) {
                     return new WindowCounter(nowMinute);
@@ -49,6 +58,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
             });
             if (wc.count.incrementAndGet() > limit) {
                 response.setStatus(429);
+                response.setHeader("Retry-After", "60");
                 response.setContentType("application/json");
                 response.getWriter().write("{\"status\":429,\"error\":\"Too Many Requests\",\"message\":\"Rate limit exceeded. Please wait a minute and try again.\"}");
                 return;

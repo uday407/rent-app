@@ -10,6 +10,7 @@ import LandlordDashboard from './pages/LandlordDashboard';
 import AdminDashboard from './pages/AdminDashboard';
 import AgentDashboard from './pages/AgentDashboard';
 import LegalPoliciesPage from './pages/LegalPoliciesPage';
+import ErrorBoundary from './components/ErrorBoundary';
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
   const { user, loading } = useAuth();
@@ -31,29 +32,31 @@ const HomeRedirect = () => {
 
 function App() {
   return (
-    <LanguageProvider>
-      <AuthProvider>
-        <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<HomeRedirect />} />
-          <Route path="/explore" element={<PublicBrowsePage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="/legal" element={<LegalPoliciesPage />} />
-          <Route path="/terms" element={<LegalPoliciesPage defaultSection="terms" />} />
-          <Route path="/privacy" element={<LegalPoliciesPage defaultSection="privacy" />} />
-          <Route path="/refund-policy" element={<LegalPoliciesPage defaultSection="refund" />} />
+    <ErrorBoundary>
+      <LanguageProvider>
+        <AuthProvider>
+          <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<HomeRedirect />} />
+            <Route path="/explore" element={<PublicBrowsePage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/legal" element={<LegalPoliciesPage />} />
+            <Route path="/terms" element={<LegalPoliciesPage defaultSection="terms" />} />
+            <Route path="/privacy" element={<LegalPoliciesPage defaultSection="privacy" />} />
+            <Route path="/refund-policy" element={<LegalPoliciesPage defaultSection="refund" />} />
 
-          <Route path="/tenant" element={<ProtectedRoute allowedRoles={['TENANT']}><TenantDashboard /></ProtectedRoute>} />
-          <Route path="/landlord" element={<ProtectedRoute allowedRoles={['LANDLORD']}><LandlordDashboard /></ProtectedRoute>} />
-          <Route path="/agent" element={<ProtectedRoute allowedRoles={['FIELD_AGENT']}><AgentDashboard /></ProtectedRoute>} />
-          <Route path="/admin" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminDashboard /></ProtectedRoute>} />
+            <Route path="/tenant" element={<ProtectedRoute allowedRoles={['TENANT']}><TenantDashboard /></ProtectedRoute>} />
+            <Route path="/landlord" element={<ProtectedRoute allowedRoles={['LANDLORD']}><LandlordDashboard /></ProtectedRoute>} />
+            <Route path="/agent" element={<ProtectedRoute allowedRoles={['FIELD_AGENT']}><AgentDashboard /></ProtectedRoute>} />
+            <Route path="/admin" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminDashboard /></ProtectedRoute>} />
 
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-        </BrowserRouter>
-      </AuthProvider>
-    </LanguageProvider>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+          </BrowserRouter>
+        </AuthProvider>
+      </LanguageProvider>
+    </ErrorBoundary>
   );
 }
 

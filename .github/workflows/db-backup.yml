@@ -1,0 +1,47 @@
+name: Weekly PostgreSQL Backup
+
+on:
+  schedule:
+    # Every Sunday at 02:00 UTC (07:30 IST)
+    - cron: '0 2 * * 0'
+  workflow_dispatch:
+
+jobs:
+  backup:
+    name: Export PostgreSQL Backup Artifact
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check if BACKUP_DB_URL secret is configured
+        id: check
+        env:
+          BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
+        run: |
+          if [ -z "$BACKUP_DB_URL" ]; then
+            echo "::notice::BACKUP_DB_URL GitHub secret is not set yet. Skipping automated pg_dump backup."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install PostgreSQL client
+        if: steps.check.outputs.configured == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Run pg_dump and compress backup
+        if: steps.check.outputs.configured == 'true'
+        env:
+          BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
+        run: |
+          DATE=$(date -u +%Y-%m-%d_%H%M)
+          pg_dump "$BACKUP_DB_URL" --no-owner --no-acl -f "roommate-match-${DATE}.sql"
+          gzip "roommate-match-${DATE}.sql"
+
+      - name: Upload compressed SQL backup (90-day retention)
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: postgres-backup-${{ github.run_number }}
+          path: roommate-match-*.sql.gz
+          retention-days: 90

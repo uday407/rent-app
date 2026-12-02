@@ -8,7 +8,10 @@ export const resolveMediaUrl = (url) => {
   return `${API_ORIGIN}${url.startsWith('/') ? '' : '/'}${url}`;
 };
 
-const api = axios.create({ baseURL: API_BASE });
+const api = axios.create({
+  baseURL: API_BASE,
+  timeout: 25000,
+});
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
@@ -16,9 +19,21 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+const RETRYABLE_STATUSES = new Set([502, 503, 504]);
+
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
+    const config = error.config;
+    const isIdempotentGet = config && (config.method || '').toLowerCase() === 'get';
+    const isTransientFailure = !error.response || RETRYABLE_STATUSES.has(error.response.status);
+
+    if (isIdempotentGet && isTransientFailure && !config.__retried) {
+      config.__retried = true;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      return api.request(config);
+    }
+
     if (error.response?.status === 401 && !window.location.pathname.includes('/login')) {
       localStorage.clear();
       window.location.href = '/login';
