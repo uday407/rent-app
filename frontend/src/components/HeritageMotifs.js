@@ -96,3 +96,37 @@ export const HYDERABAD_POPULAR_AREAS = [
   { label: 'Banjara Hills', area: 'Banjara Hills', icon: '🏛️' },
   { label: 'Ameerpet', area: 'Ameerpet', icon: '🎓' },
 ];
+
+export const PropertyCoverStage = ({ coverUrl, name, area, city, minRent, totalBeds, availableBeds, height = 164 }) => {
+  const isFull = totalBeds > 0 && availableBeds === 0;
+  const openCount = availableBeds || 0;
+  return (
+    <div
+      className="rm-photo-stage"
+      style={!coverUrl ? {
+        height,
+        background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 58%, #9a3412 100%)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        color: '#fff',
+      } : undefined}
+    >
+      {coverUrl ? (
+        <img className="pan-360-img" src={coverUrl} alt={name} style={{ width: '100%', height, objectFit: 'cover', display: 'block' }} />
+      ) : (
+        <>
+          <HyderabadSkyline opacity={0.26} style={{ height: Math.round(height * 0.58) }} />
+          <div style={{ position: 'relative', zIndex: 1, textAlign: 'center', padding: '0 12px' }}>
+            <div style={{ fontSize: 28, marginBottom: 4 }}>🏡</div>
+            <div style={{ fontWeight: 800, fontSize: 13.5, color: '#fde68a' }}>{area}, {city}</div>
+          </div>
+        </>
+      )}
+      {minRent && <span className="rm-photo-price">From ₹{minRent}/mo</span>}
+      <span className="rm-photo-status" style={isFull ? { background: 'rgba(220, 38, 38, 0.92)' } : undefined}>
+        {isFull ? 'FULL' : `${openCount} ${openCount === 1 ? 'BED' : 'BEDS'} OPEN`}
+      </span>
+    </div>
+  );
+};

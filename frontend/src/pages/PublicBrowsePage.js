@@ -7,7 +7,7 @@ import AiAssistantWidget from '../components/AiAssistantWidget';
 import LanguageSelector from '../components/LanguageSelector';
 import PropertyMapCard from '../components/PropertyMapCard';
 import ComparePropertiesModal from '../components/ComparePropertiesModal';
-import { TricolorRibbon, IndiaPrideBadge, HyderabadSkyline, HYDERABAD_POPULAR_AREAS } from '../components/HeritageMotifs';
+import { TricolorRibbon, IndiaPrideBadge, HyderabadSkyline, HYDERABAD_POPULAR_AREAS, PropertyCoverStage } from '../components/HeritageMotifs';
 
 const fairPriceBadge = (tag) => {
   if (tag === 'GREAT_DEAL') return { background: '#dcfce7', color: '#166534', label: '🔥 Great Deal' };
@@ -104,7 +104,7 @@ const PublicBrowsePage = () => {
   const topPreview = rankedItems[0]?.property;
 
   return (
-    <div style={uiStyles.page}>
+    <div className="rm-public-page" style={uiStyles.page}>
       <TricolorRibbon />
       <header className="rm-topbar" style={uiStyles.topbar}>
         <div style={{ ...uiStyles.brand, flexWrap: 'wrap' }}>
@@ -301,15 +301,16 @@ const PublicBrowsePage = () => {
             const inCompare = compareIds.includes(p.id);
             return (
               <div key={p.id} className="card-3d rm-prop-card" style={{ ...uiStyles.card, display: 'flex', flexDirection: 'column', marginBottom: 0 }}>
-                {p.coverPhotoUrl && (
-                  <div className="rm-photo-stage">
-                    <img className="pan-360-img" src={resolveMediaUrl(p.coverPhotoUrl)} alt={p.name} style={{ width: '100%', height: 165, objectFit: 'cover', display: 'block' }} />
-                    {p.minRent && <span className="rm-photo-price">From ₹{p.minRent}/mo</span>}
-                    <span className="rm-photo-status" style={p.totalBeds > 0 && p.availableBeds === 0 ? { background: 'rgba(220, 38, 38, 0.92)' } : undefined}>
-                      {p.totalBeds > 0 && p.availableBeds === 0 ? 'FULL' : `${p.availableBeds || 0} BEDS OPEN`}
-                    </span>
-                  </div>
-                )}
+                <PropertyCoverStage
+                  coverUrl={p.coverPhotoUrl ? resolveMediaUrl(p.coverPhotoUrl) : ''}
+                  name={p.name}
+                  area={p.area}
+                  city={p.city}
+                  minRent={p.minRent}
+                  totalBeds={p.totalBeds}
+                  availableBeds={p.availableBeds}
+                  height={165}
+                />
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                   <div>
                     <h3 style={{ margin: 0, fontSize: 17 }}>{p.name}</h3>

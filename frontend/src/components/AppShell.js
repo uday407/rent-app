@@ -180,8 +180,16 @@ export const AppShell = ({ title, accentColor = '#1d4ed8', tabs, activeTab, onTa
     } catch (e) {}
   };
 
+  const roleGlow = accentColor === '#7c3aed'
+    ? 'radial-gradient(circle at 12% 8%, rgba(124, 58, 237, 0.11) 0%, transparent 36%), radial-gradient(circle at 88% 18%, rgba(245, 158, 11, 0.09) 0%, transparent 34%)'
+    : accentColor === '#d97706'
+      ? 'radial-gradient(circle at 12% 8%, rgba(217, 119, 6, 0.12) 0%, transparent 36%), radial-gradient(circle at 88% 18%, rgba(29, 78, 216, 0.08) 0%, transparent 34%)'
+      : accentColor === '#0f172a'
+        ? 'radial-gradient(circle at 12% 8%, rgba(15, 23, 42, 0.08) 0%, transparent 36%), radial-gradient(circle at 88% 18%, rgba(245, 158, 11, 0.10) 0%, transparent 34%)'
+        : 'radial-gradient(circle at 12% 8%, rgba(29, 78, 216, 0.10) 0%, transparent 36%), radial-gradient(circle at 88% 18%, rgba(255, 153, 51, 0.09) 0%, transparent 34%)';
+
   return (
-    <div style={uiStyles.page}>
+    <div style={{ ...uiStyles.page, backgroundImage: roleGlow }}>
       <TricolorRibbon />
       <header className="rm-topbar" style={uiStyles.topbar}>
         <div style={{ ...uiStyles.brand, flexWrap: 'wrap' }}>
