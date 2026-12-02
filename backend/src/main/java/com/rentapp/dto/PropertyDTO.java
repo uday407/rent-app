@@ -83,6 +83,12 @@ public class PropertyDTO {
         private String photoUrls;
         private String houseItems;
         private String amenities;
+        private String addressLine;
+        private String area;
+        private String city;
+        private String pincode;
+        private Double latitude;
+        private Double longitude;
     }
 
     @Data

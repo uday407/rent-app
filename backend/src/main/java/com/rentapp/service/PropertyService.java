@@ -289,6 +289,12 @@ public class PropertyService {
         if (req.getPhotoUrls() != null) property.setPhotoUrls(req.getPhotoUrls());
         if (req.getHouseItems() != null) property.setHouseItems(req.getHouseItems());
         if (req.getAmenities() != null) property.setAmenities(req.getAmenities());
+        if (req.getAddressLine() != null && !req.getAddressLine().isBlank()) property.setAddressLine(req.getAddressLine().trim());
+        if (req.getArea() != null && !req.getArea().isBlank()) property.setArea(req.getArea().trim());
+        if (req.getCity() != null && !req.getCity().isBlank()) property.setCity(req.getCity().trim());
+        if (req.getPincode() != null) property.setPincode(req.getPincode().trim());
+        if (req.getLatitude() != null) property.setLatitude(req.getLatitude());
+        if (req.getLongitude() != null) property.setLongitude(req.getLongitude());
         return toResponse(propertyRepository.save(property), true);
     }
 

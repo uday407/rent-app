@@ -36,6 +36,7 @@ const LandlordDashboard = () => {
   });
   const [roomForm, setRoomForm] = useState({ roomNumber: '', totalBeds: 2, roomType: 'SHARED', amenities: '', includedItems: '', photoUrls: '' });
   const [bedForm, setBedForm] = useState({ roomId: '', bedNumber: '', monthlyRent: '', depositAmount: '', description: '', includedItems: '', photoUrl: '', photoUrls: '' });
+  const [locForm, setLocForm] = useState({ addressLine: '', area: '', city: '', pincode: '', latitude: '', longitude: '' });
   const [rentEstimate, setRentEstimate] = useState(null);
 
   const [bookings, setBookings] = useState([]);
@@ -56,6 +57,18 @@ const LandlordDashboard = () => {
     if (tab === 'rent') { loadLeases(); loadPayments(); loadTxHistory(); }
     if (tab === 'maintenance') { loadTickets(); loadVisits(); }
   }, [tab]);
+
+  useEffect(() => {
+    if (!selectedProp) return;
+    setLocForm({
+      addressLine: selectedProp.addressLine || '',
+      area: selectedProp.area || '',
+      city: selectedProp.city || '',
+      pincode: selectedProp.pincode || '',
+      latitude: selectedProp.latitude != null ? String(selectedProp.latitude) : '',
+      longitude: selectedProp.longitude != null ? String(selectedProp.longitude) : '',
+    });
+  }, [selectedProp]);
 
   const loadProperties = async () => {
     try {
@@ -168,6 +181,40 @@ const LandlordDashboard = () => {
     } catch (e) { setMsg('❌ ' + (e.response?.data?.message || 'Failed to add bed')); }
   };
 
+  const detectGps = (onCoords) => {
+    if (!navigator.geolocation) {
+      return setMsg('❌ Browser geolocation is not supported');
+    }
+    setMsg('⏳ Detecting GPS coordinates...');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        onCoords(pos.coords.latitude.toFixed(6), pos.coords.longitude.toFixed(6));
+        setMsg('✅ GPS coordinates filled! Save to apply.');
+      },
+      (err) => setMsg('❌ Location access unavailable: ' + err.message),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
+  const savePropertyLocation = async (e) => {
+    e.preventDefault();
+    if (!selectedProp) return;
+    try {
+      await propertyAPI.updateMediaItems(selectedProp.id, {
+        addressLine: locForm.addressLine,
+        area: locForm.area,
+        city: locForm.city,
+        pincode: locForm.pincode,
+        latitude: locForm.latitude !== '' ? Number(locForm.latitude) : undefined,
+        longitude: locForm.longitude !== '' ? Number(locForm.longitude) : undefined,
+      });
+      setMsg('✅ Address & Map Coordinates (Latitude/Longitude) updated!');
+      await loadProperties();
+    } catch (err) {
+      setMsg('❌ ' + (err.response?.data?.message || 'Failed to update location'));
+    }
+  };
+
   const generateInvoice = async (e) => {
     e.preventDefault();
     try {
@@ -262,6 +309,46 @@ const LandlordDashboard = () => {
                   </div>
                 )}
               </div>
+
+              {/* Address & Google Maps Coordinates Editor */}
+              <form onSubmit={savePropertyLocation} style={{ background: '#f8fafc', padding: 14, borderRadius: 10, marginTop: 12, border: '1px solid #e2e8f0' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+                  <div>
+                    <strong>📍 Address &amp; Google Maps Coordinates (Latitude / Longitude)</strong>
+                    <div style={{ fontSize: 12, color: '#64748b' }}>
+                      {selectedProp.latitude != null && selectedProp.longitude != null
+                        ? `Current Pin: ${selectedProp.latitude}, ${selectedProp.longitude}`
+                        : 'No exact Latitude/Longitude set yet — add coordinates below for exact Google Maps pin'}
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      style={{ ...uiStyles.btnSecondary, fontSize: 12 }}
+                      onClick={() => detectGps((lat, lng) => setLocForm((prev) => ({ ...prev, latitude: lat, longitude: lng })))}
+                    >
+                      📡 Use My GPS
+                    </button>
+                    <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(locForm.latitude && locForm.longitude ? `${locForm.latitude},${locForm.longitude}` : `${locForm.addressLine} ${locForm.area} ${locForm.city}`)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{ ...uiStyles.btnSecondary, textDecoration: 'none', fontSize: 12 }}
+                    >
+                      🗺️ Pin on Maps
+                    </a>
+                  </div>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
+                  <input required placeholder="Street Address" value={locForm.addressLine} onChange={(e) => setLocForm({ ...locForm, addressLine: e.target.value })} style={{ ...uiStyles.input, marginBottom: 0 }} />
+                  <input required placeholder="Area" value={locForm.area} onChange={(e) => setLocForm({ ...locForm, area: e.target.value })} style={{ ...uiStyles.input, marginBottom: 0 }} />
+                  <input required placeholder="City" value={locForm.city} onChange={(e) => setLocForm({ ...locForm, city: e.target.value })} style={{ ...uiStyles.input, marginBottom: 0 }} />
+                  <input placeholder="Pincode" value={locForm.pincode} onChange={(e) => setLocForm({ ...locForm, pincode: e.target.value })} style={{ ...uiStyles.input, marginBottom: 0 }} />
+                  <input type="number" step="any" placeholder="Latitude (e.g. 17.4948)" value={locForm.latitude} onChange={(e) => setLocForm({ ...locForm, latitude: e.target.value })} style={{ ...uiStyles.input, marginBottom: 0 }} />
+                  <input type="number" step="any" placeholder="Longitude (e.g. 78.3996)" value={locForm.longitude} onChange={(e) => setLocForm({ ...locForm, longitude: e.target.value })} style={{ ...uiStyles.input, marginBottom: 0 }} />
+                  <button type="submit" style={{ ...uiStyles.btnPrimary, background: '#7c3aed' }}>Save Location</button>
+                </div>
+              </form>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 16 }}>
                 <form onSubmit={addRoom} style={{ background: '#f8fafc', padding: 14, borderRadius: 10 }}>
@@ -444,9 +531,16 @@ const LandlordDashboard = () => {
               <input required placeholder="Area" value={propForm.area} onChange={(e) => setPropForm({ ...propForm, area: e.target.value })} style={uiStyles.input} />
               <input placeholder="Pincode" value={propForm.pincode} onChange={(e) => setPropForm({ ...propForm, pincode: e.target.value })} style={uiStyles.input} />
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 8, alignItems: 'center' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto auto', gap: 8, alignItems: 'center' }}>
               <input type="number" step="any" placeholder="Google Maps Latitude (Optional)" value={propForm.latitude} onChange={(e) => setPropForm({ ...propForm, latitude: e.target.value })} style={uiStyles.input} />
               <input type="number" step="any" placeholder="Google Maps Longitude (Optional)" value={propForm.longitude} onChange={(e) => setPropForm({ ...propForm, longitude: e.target.value })} style={uiStyles.input} />
+              <button
+                type="button"
+                onClick={() => detectGps((lat, lng) => setPropForm((prev) => ({ ...prev, latitude: lat, longitude: lng })))}
+                style={{ ...uiStyles.btnSecondary, fontSize: 12, marginBottom: 10 }}
+              >
+                📡 Use GPS
+              </button>
               <a
                 href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(propForm.latitude && propForm.longitude ? `${propForm.latitude},${propForm.longitude}` : `${propForm.addressLine} ${propForm.area} ${propForm.city}`)}`}
                 target="_blank"
