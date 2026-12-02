@@ -132,6 +132,18 @@ button:disabled {
   100% { background-position: 0% 50%; }
 }
 
+@keyframes rmShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.rm-skeleton {
+  background: linear-gradient(90deg, #e2e8f0 25%, #f8fafc 50%, #e2e8f0 75%);
+  background-size: 200% 100%;
+  animation: rmShimmer 1.4s ease-in-out infinite;
+  border-radius: 8px;
+}
+
 .rm-hero-animated {
   background-size: 160% 160% !important;
   animation: heroGradientShift 14s ease infinite;
@@ -745,6 +757,7 @@ html, body {
   .rm-hero-animated,
   .rm-modal-card,
   .rm-highlight-card,
+  .rm-skeleton,
   .hero-3d-card,
   .card-3d,
   .rm-tab-stage,

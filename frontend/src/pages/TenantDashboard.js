@@ -6,7 +6,7 @@ import { AppShell, uiStyles, statusStyle } from '../components/AppShell';
 import PaymentCheckoutModal from '../components/PaymentCheckoutModal';
 import PropertyMapCard from '../components/PropertyMapCard';
 import ComparePropertiesModal from '../components/ComparePropertiesModal';
-import { HyderabadSkyline, PropertyCoverStage } from '../components/HeritageMotifs';
+import { HyderabadSkyline, PropertyCoverStage, PropertySkeletonGrid } from '../components/HeritageMotifs';
 
 const TenantDashboard = () => {
   const { user } = useAuth();
@@ -564,7 +564,8 @@ const TenantDashboard = () => {
           )}
 
           <div className="rm-stagger" style={uiStyles.grid}>
-            {properties.length === 0 && (
+            {loading && properties.length === 0 && <PropertySkeletonGrid count={3} />}
+            {properties.length === 0 && !loading && (
               <div className="rm-empty-box" style={{ gridColumn: '1 / -1' }}>
                 <div style={{ fontSize: 28, marginBottom: 6 }}>🏡</div>
                 <strong>No approved properties match your filters</strong>

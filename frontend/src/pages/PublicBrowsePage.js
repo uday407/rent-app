@@ -7,7 +7,7 @@ import AiAssistantWidget from '../components/AiAssistantWidget';
 import LanguageSelector from '../components/LanguageSelector';
 import PropertyMapCard from '../components/PropertyMapCard';
 import ComparePropertiesModal from '../components/ComparePropertiesModal';
-import { TricolorRibbon, IndiaPrideBadge, HyderabadSkyline, HYDERABAD_POPULAR_AREAS, PropertyCoverStage } from '../components/HeritageMotifs';
+import { TricolorRibbon, IndiaPrideBadge, HyderabadSkyline, HYDERABAD_POPULAR_AREAS, PropertyCoverStage, PropertySkeletonGrid } from '../components/HeritageMotifs';
 
 const fairPriceBadge = (tag) => {
   if (tag === 'GREAT_DEAL') return { background: '#dcfce7', color: '#166534', label: '🔥 Great Deal' };
@@ -288,6 +288,7 @@ const PublicBrowsePage = () => {
         )}
 
         <div className="rm-stagger" style={uiStyles.grid}>
+          {loading && rankedItems.length === 0 && <PropertySkeletonGrid count={3} />}
           {rankedItems.length === 0 && !loading && (
             <div className="rm-empty-box" style={{ gridColumn: '1 / -1' }}>
               <div style={{ fontSize: 30, marginBottom: 6 }}>🏡</div>

@@ -130,3 +130,33 @@ export const PropertyCoverStage = ({ coverUrl, name, area, city, minRent, totalB
     </div>
   );
 };
+
+export const PropertySkeletonGrid = ({ count = 3 }) => (
+  <>
+    {Array.from({ length: count }).map((_, idx) => (
+      <div
+        key={idx}
+        aria-hidden="true"
+        style={{
+          background: 'rgba(255, 255, 255, 0.96)',
+          border: '1px solid #e2e8f0',
+          borderTop: '3px solid #f59e0b',
+          borderRadius: 14,
+          padding: 18,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 10,
+        }}
+      >
+        <div className="rm-skeleton" style={{ height: 155, borderRadius: 10 }} />
+        <div className="rm-skeleton" style={{ height: 20, width: '65%' }} />
+        <div className="rm-skeleton" style={{ height: 14, width: '85%' }} />
+        <div style={{ display: 'flex', gap: 6 }}>
+          <div className="rm-skeleton" style={{ height: 20, width: 72, borderRadius: 20 }} />
+          <div className="rm-skeleton" style={{ height: 20, width: 84, borderRadius: 20 }} />
+        </div>
+        <div className="rm-skeleton" style={{ height: 34, width: '100%', marginTop: 8 }} />
+      </div>
+    ))}
+  </>
+);
