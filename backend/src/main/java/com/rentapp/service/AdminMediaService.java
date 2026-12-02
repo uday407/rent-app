@@ -34,6 +34,7 @@ public class AdminMediaService {
     private final DisputeRepository disputeRepository;
     private final AuditAndNotificationService auditService;
     private final OperationsService operationsService;
+    private final PropertySearchCache propertySearchCache;
 
     @Transactional
     public Map<String, Object> addListingPhoto(TargetType targetType, Long targetId, String photoUrl, String reason, String adminEmail) {
@@ -53,6 +54,7 @@ public class AdminMediaService {
                 property.setCoverPhotoUrl(cleanUrl);
                 property.setPhotoUrls(appendCsvUrl(property.getPhotoUrls(), cleanUrl));
                 propertyRepository.save(property);
+                propertySearchCache.evictAllAfterCommit();
                 updatedCoverUrl = property.getCoverPhotoUrl();
                 updatedPhotoUrls = property.getPhotoUrls();
             }
@@ -63,6 +65,7 @@ public class AdminMediaService {
                     property.setCoverPhotoUrl(cleanUrl);
                 }
                 propertyRepository.save(property);
+                propertySearchCache.evictAllAfterCommit();
                 updatedCoverUrl = property.getCoverPhotoUrl();
                 updatedPhotoUrls = property.getPhotoUrls();
             }
@@ -72,6 +75,7 @@ public class AdminMediaService {
                 property = room.getProperty();
                 room.setPhotoUrls(appendCsvUrl(room.getPhotoUrls(), cleanUrl));
                 roomRepository.save(room);
+                propertySearchCache.evictAllAfterCommit();
                 updatedPhotoUrls = room.getPhotoUrls();
             }
             case BED -> {
@@ -83,6 +87,7 @@ public class AdminMediaService {
                 }
                 bed.setPhotoUrls(appendCsvUrl(bed.getPhotoUrls(), cleanUrl));
                 bedRepository.save(bed);
+                propertySearchCache.evictAllAfterCommit();
                 updatedCoverUrl = bed.getPhotoUrl();
                 updatedPhotoUrls = bed.getPhotoUrls();
             }
@@ -128,6 +133,7 @@ public class AdminMediaService {
                 }
                 property.setPhotoUrls(removeCsvUrl(property.getPhotoUrls(), cleanUrl));
                 propertyRepository.save(property);
+                propertySearchCache.evictAllAfterCommit();
                 updatedCoverUrl = property.getCoverPhotoUrl();
                 updatedPhotoUrls = property.getPhotoUrls();
             }
@@ -138,6 +144,7 @@ public class AdminMediaService {
                     property.setCoverPhotoUrl(null);
                 }
                 propertyRepository.save(property);
+                propertySearchCache.evictAllAfterCommit();
                 updatedCoverUrl = property.getCoverPhotoUrl();
                 updatedPhotoUrls = property.getPhotoUrls();
             }
@@ -147,6 +154,7 @@ public class AdminMediaService {
                 property = room.getProperty();
                 room.setPhotoUrls(removeCsvUrl(room.getPhotoUrls(), cleanUrl));
                 roomRepository.save(room);
+                propertySearchCache.evictAllAfterCommit();
                 updatedPhotoUrls = room.getPhotoUrls();
             }
             case BED -> {
@@ -161,6 +169,7 @@ public class AdminMediaService {
                     bed.setPhotoUrl(bed.getPhotoUrls().split(",")[0].trim());
                 }
                 bedRepository.save(bed);
+                propertySearchCache.evictAllAfterCommit();
                 updatedCoverUrl = bed.getPhotoUrl();
                 updatedPhotoUrls = bed.getPhotoUrls();
             }

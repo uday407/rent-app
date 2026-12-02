@@ -41,6 +41,7 @@ public class PaymentGatewayService {
     private final UserRepository userRepository;
     private final AuditAndNotificationService auditService;
     private final ObjectMapper objectMapper;
+    private final PropertySearchCache propertySearchCache;
 
     @Value("${app.payment.mode:HYBRID}")
     private String paymentMode;
@@ -229,6 +230,7 @@ public class PaymentGatewayService {
                         bed.setStatus(Bed.BedStatus.RESERVED);
                         bed.setHoldExpiresAt(extendedExpiry);
                         bedRepository.save(bed);
+                        propertySearchCache.evictAllAfterCommit();
                     }
                 }
             });
@@ -363,6 +365,7 @@ public class PaymentGatewayService {
                     bed.setStatus(Bed.BedStatus.RESERVED);
                     bed.setHoldExpiresAt(null);
                     bedRepository.save(bed);
+                    propertySearchCache.evictAllAfterCommit();
                 }
             }
             bookingRepository.save(booking);

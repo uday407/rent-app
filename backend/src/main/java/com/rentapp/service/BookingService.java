@@ -29,6 +29,7 @@ public class BookingService {
     private final LeaseRepository leaseRepository;
     private final RentPaymentRepository rentPaymentRepository;
     private final AuditAndNotificationService auditService;
+    private final PropertySearchCache propertySearchCache;
 
     private static final int HOLD_MINUTES = 15;
 
@@ -65,6 +66,7 @@ public class BookingService {
         bed.setStatus(Bed.BedStatus.RESERVED);
         bed.setHoldExpiresAt(holdExpiry);
         bedRepository.save(bed);
+        propertySearchCache.evictAllAfterCommit();
 
         Booking booking = Booking.builder()
                 .tenant(tenant)
@@ -143,6 +145,7 @@ public class BookingService {
         bed.setStatus(Bed.BedStatus.AVAILABLE);
         bed.setHoldExpiresAt(null);
         bedRepository.save(bed);
+        propertySearchCache.evictAllAfterCommit();
         Booking saved = bookingRepository.save(booking);
 
         auditService.logAction(userEmail, actor.getRole().name(),
@@ -176,6 +179,7 @@ public class BookingService {
         bed.setHoldExpiresAt(null);
         bed.setAvailableFrom(null);
         bedRepository.save(bed);
+        propertySearchCache.evictAllAfterCommit();
 
         booking.setStatus(Booking.BookingStatus.ACTIVE);
         booking.setMoveInDate(LocalDateTime.now());
@@ -251,6 +255,7 @@ public class BookingService {
         bed.setCurrentTenant(null);
         bed.setAvailableFrom(null);
         bedRepository.save(bed);
+        propertySearchCache.evictAllAfterCommit();
 
         leaseRepository.findByBookingId(bookingId).ifPresent(lease -> {
             lease.setStatus(Lease.LeaseStatus.COMPLETED);
@@ -288,6 +293,7 @@ public class BookingService {
         bed.setStatus(Bed.BedStatus.AVAILABLE);
         bed.setHoldExpiresAt(null);
         bedRepository.save(bed);
+        propertySearchCache.evictAllAfterCommit();
 
         auditService.notify(booking.getTenant(),
                 "Booking Hold Expired",

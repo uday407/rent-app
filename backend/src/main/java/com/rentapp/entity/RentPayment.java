@@ -9,7 +9,13 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "rent_payments")
+@Table(
+    name = "rent_payments",
+    indexes = {
+        @Index(name = "idx_rent_payments_lease", columnList = "lease_id"),
+        @Index(name = "idx_rent_payments_tenant_status", columnList = "tenant_id, status")
+    }
+)
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

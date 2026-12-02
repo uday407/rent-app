@@ -24,6 +24,7 @@ public class FinanceService {
     private final BedRepository bedRepository;
     private final UserRepository userRepository;
     private final AuditAndNotificationService auditService;
+    private final PropertySearchCache propertySearchCache;
 
     @Transactional(readOnly = true)
     public List<FinanceDTO.LeaseResponse> getTenantLeases(String email) {
@@ -75,6 +76,7 @@ public class FinanceService {
         Bed bed = lease.getBed();
         bed.setAvailableFrom(moveOutDate);
         bedRepository.save(bed);
+        propertySearchCache.evictAllAfterCommit();
 
         auditService.notify(lease.getLandlord(),
                 "Notice Period Submitted",

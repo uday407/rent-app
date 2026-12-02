@@ -11,7 +11,13 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
-@Table(name = "leases")
+@Table(
+    name = "leases",
+    indexes = {
+        @Index(name = "idx_leases_tenant", columnList = "tenant_id"),
+        @Index(name = "idx_leases_landlord", columnList = "landlord_id")
+    }
+)
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

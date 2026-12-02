@@ -11,6 +11,7 @@ import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +38,7 @@ public class PropertyService {
     private final PropertyVisitRepository propertyVisitRepository;
     private final MaintenanceTicketRepository maintenanceTicketRepository;
     private final AuditAndNotificationService auditService;
+    private final PropertySearchCache propertySearchCache;
 
     @Transactional
     public PropertyDTO.Response createProperty(PropertyDTO.CreateRequest request, String landlordEmail) {
@@ -72,6 +74,7 @@ public class PropertyService {
                 .build();
 
         Property saved = propertyRepository.save(property);
+        propertySearchCache.evictAllAfterCommit();
         auditService.logAction(landlordEmail, landlord.getRole().name(),
                 "PROPERTY_CREATED", "Property", saved.getId(), "Created property: " + saved.getName());
         log.info("Property created by {}: {}", landlordEmail, saved.getName());
@@ -79,6 +82,10 @@ public class PropertyService {
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(
+            cacheNames = PropertySearchCache.APPROVED_SEARCH_CACHE,
+            key = "T(com.rentapp.service.PropertySearchCache).buildKey(#city, #area, #maxRent, #furnishing, #propertyType, #availableOnly, null, null)"
+    )
     public List<PropertyDTO.Response> searchProperties(
             String city, String area, BigDecimal maxRent,
             Property.FurnishingType furnishing, Property.PropertyType propertyType, Boolean availableOnly) {
@@ -86,6 +93,10 @@ public class PropertyService {
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(
+            cacheNames = PropertySearchCache.APPROVED_SEARCH_CACHE,
+            key = "T(com.rentapp.service.PropertySearchCache).buildKey(#city, #area, #maxRent, #furnishing, #propertyType, #availableOnly, #houseFacing, #genderPreference)"
+    )
     public List<PropertyDTO.Response> searchProperties(
             String city, String area, BigDecimal maxRent,
             Property.FurnishingType furnishing, Property.PropertyType propertyType, Boolean availableOnly,
@@ -194,6 +205,7 @@ public class PropertyService {
 
         property.setStatus(Property.PropertyStatus.VERIFIED);
         Property saved = propertyRepository.save(property);
+        propertySearchCache.evictAllAfterCommit();
 
         auditService.notify(property.getLandlord(),
                 "Property Verified by Field Agent",
@@ -213,6 +225,7 @@ public class PropertyService {
         property.setStatus(status);
         property.setPausedByAdmin(status == Property.PropertyStatus.INACTIVE);
         Property saved = propertyRepository.save(property);
+        propertySearchCache.evictAllAfterCommit();
 
         auditService.notify(property.getLandlord(),
                 "Property Status Updated: " + status.name(),
@@ -256,7 +269,9 @@ public class PropertyService {
                     "PROPERTY_RESUMED", "Property", propertyId, "Re-published listing for tenants");
         }
 
-        return toResponse(propertyRepository.save(property), true);
+        Property saved = propertyRepository.save(property);
+        propertySearchCache.evictAllAfterCommit();
+        return toResponse(saved, true);
     }
 
     @Transactional
@@ -281,6 +296,7 @@ public class PropertyService {
         propertyVisitRepository.deleteAll(propertyVisitRepository.findByPropertyId(propertyId));
         maintenanceTicketRepository.deleteAll(maintenanceTicketRepository.findByPropertyIdOrderByCreatedAtDesc(propertyId));
         propertyRepository.delete(property);
+        propertySearchCache.evictAllAfterCommit();
 
         auditService.logAction(actorEmail, actor.getRole().name(),
                 "PROPERTY_DELETED", "Property", propertyId, "Permanently removed property: " + propName);
@@ -315,6 +331,7 @@ public class PropertyService {
                 .build();
 
         Room saved = roomRepository.save(room);
+        propertySearchCache.evictAllAfterCommit();
         auditService.logAction(userEmail, user.getRole().name(),
                 "ROOM_CREATED", "Room", saved.getId(), "Added room " + saved.getRoomNumber() + " to " + property.getName());
         return toRoomResponse(saved);
@@ -344,6 +361,7 @@ public class PropertyService {
                 .build();
 
         Bed saved = bedRepository.save(bed);
+        propertySearchCache.evictAllAfterCommit();
         auditService.logAction(userEmail, user.getRole().name(),
                 "BED_CREATED", "Bed", saved.getId(), "Added bed " + saved.getBedNumber() + " in room " + room.getRoomNumber());
         return toBedResponse(saved);
@@ -368,7 +386,9 @@ public class PropertyService {
         if (req.getPincode() != null) property.setPincode(req.getPincode().trim());
         if (req.getLatitude() != null) property.setLatitude(req.getLatitude());
         if (req.getLongitude() != null) property.setLongitude(req.getLongitude());
-        return toResponse(propertyRepository.save(property), true);
+        Property saved = propertyRepository.save(property);
+        propertySearchCache.evictAllAfterCommit();
+        return toResponse(saved, true);
     }
 
     @Transactional
@@ -384,7 +404,9 @@ public class PropertyService {
         if (req.getIncludedItems() != null) room.setIncludedItems(req.getIncludedItems());
         if (req.getAmenities() != null) room.setAmenities(req.getAmenities());
         if (req.getDescription() != null) room.setDescription(req.getDescription());
-        return toRoomResponse(roomRepository.save(room));
+        Room saved = roomRepository.save(room);
+        propertySearchCache.evictAllAfterCommit();
+        return toRoomResponse(saved);
     }
 
     @Transactional
@@ -400,7 +422,9 @@ public class PropertyService {
         if (req.getPhotoUrls() != null) bed.setPhotoUrls(req.getPhotoUrls());
         if (req.getIncludedItems() != null) bed.setIncludedItems(req.getIncludedItems());
         if (req.getDescription() != null) bed.setDescription(req.getDescription());
-        return toBedResponse(bedRepository.save(bed));
+        Bed saved = bedRepository.save(bed);
+        propertySearchCache.evictAllAfterCommit();
+        return toBedResponse(saved);
     }
 
     @Transactional(readOnly = true)

@@ -10,7 +10,13 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "beds")
+@Table(
+    name = "beds",
+    indexes = {
+        @Index(name = "idx_beds_room_status", columnList = "room_id, status"),
+        @Index(name = "idx_beds_hold_expiry", columnList = "status, hold_expires_at")
+    }
+)
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

@@ -8,7 +8,14 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "bookings")
+@Table(
+    name = "bookings",
+    indexes = {
+        @Index(name = "idx_bookings_tenant", columnList = "tenant_id"),
+        @Index(name = "idx_bookings_bed_status", columnList = "bed_id, status"),
+        @Index(name = "idx_bookings_hold_expiry", columnList = "status, hold_expires_at")
+    }
+)
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
