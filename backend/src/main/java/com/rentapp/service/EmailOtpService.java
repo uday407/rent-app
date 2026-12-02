@@ -213,10 +213,12 @@ public class EmailOtpService {
                     .build();
             HttpResponse<String> res = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
             if (res.statusCode() < 200 || res.statusCode() >= 300) {
-                log.warn("Brevo email failed HTTP {} for {}: {}", res.statusCode(), toEmail, res.body());
+                log.error("Brevo email failed HTTP {} for {}: {}", res.statusCode(), toEmail, res.body());
                 if (throwOnError) {
                     throw new BadRequestException("Could not send verification email right now. Please try again or contact Admin.");
                 }
+            } else {
+                log.info("Brevo email sent to {} (HTTP {})", toEmail, res.statusCode());
             }
         } catch (BadRequestException e) {
             throw e;

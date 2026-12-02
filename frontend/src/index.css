@@ -766,3 +766,32 @@ html, body {
     animation: none !important;
   }
 }
+
+/* ─── Clean Isolated Printable Receipt Mode ─── */
+#rm-receipt-print-host {
+  display: none;
+}
+
+@media print {
+  .rm-ai-fab,
+  .rm-ai-drawer,
+  .rm-bottom-nav,
+  .rm-no-print {
+    display: none !important;
+  }
+  body.rm-printing-receipt {
+    background: #ffffff !important;
+    background-image: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  body.rm-printing-receipt > *:not(#rm-receipt-print-host) {
+    display: none !important;
+  }
+  body.rm-printing-receipt > #rm-receipt-print-host {
+    display: block !important;
+    width: 100% !important;
+    padding: 16px !important;
+    margin: 0 !important;
+  }
+}

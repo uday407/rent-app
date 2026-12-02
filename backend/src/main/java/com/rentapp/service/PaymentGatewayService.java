@@ -166,7 +166,7 @@ public class PaymentGatewayService {
 
         txRepository.save(tx);
 
-        String payeeDisplayName = payee.getBusinessName() != null ? payee.getBusinessName() : payee.getFullName();
+        String payeeDisplayName = resolveDisplayName(payee);
         String upiIntentUrl = null;
         if (payee.getUpiId() != null && !payee.getUpiId().isBlank()) {
             String encodedPn = java.net.URLEncoder.encode(payeeDisplayName, StandardCharsets.UTF_8);
@@ -246,7 +246,7 @@ public class PaymentGatewayService {
                 "DIRECT_UPI_SUBMITTED", "PaymentTransaction", saved.getId(),
                 "Amount ₹" + tx.getAmount() + " | UTR: " + utr);
 
-        String payeeLabel = tx.getPayee().getBusinessName() != null ? tx.getPayee().getBusinessName() : tx.getPayee().getFullName();
+        String payeeLabel = resolveDisplayName(tx.getPayee());
         String amtStr = tx.getAmount().stripTrailingZeros().toPlainString();
         emailOtpService.sendPaymentReceiptEmail(
                 tx.getPayer().getEmail(),
@@ -304,7 +304,7 @@ public class PaymentGatewayService {
                     "Direct UPI Verification Rejected",
                     "Landlord could not verify UTR " + tx.getGatewayPaymentId() + " for ₹" + tx.getAmount() + ".",
                     Notification.NotificationType.RENT_DUE);
-            String payeeLabel = tx.getPayee().getBusinessName() != null ? tx.getPayee().getBusinessName() : tx.getPayee().getFullName();
+            String payeeLabel = resolveDisplayName(tx.getPayee());
             emailOtpService.sendPaymentReceiptEmail(
                     tx.getPayer().getEmail(),
                     tx.getPayer().getFullName(),
@@ -427,7 +427,7 @@ public class PaymentGatewayService {
                     "Deposit ₹" + tx.getAmount() + " via " + tx.getGatewayMode() + " (" + tx.getReceiptNumber() + ")");
         }
 
-        String payeeLabel = tx.getPayee().getBusinessName() != null ? tx.getPayee().getBusinessName() : tx.getPayee().getFullName();
+        String payeeLabel = resolveDisplayName(tx.getPayee());
         String amtStr = tx.getAmount().stripTrailingZeros().toPlainString();
         String methodLabel = (tx.getPaymentMethod() != null ? tx.getPaymentMethod() : tx.getGatewayMode())
                 + (tx.getPayerDetail() != null && !tx.getPayerDetail().isBlank() ? " • " + tx.getPayerDetail() : "");
@@ -579,7 +579,7 @@ public class PaymentGatewayService {
                 .referenceId(tx.getReferenceId())
                 .payerName(tx.getPayer().getFullName())
                 .payerEmail(tx.getPayer().getEmail())
-                .payeeName(tx.getPayee().getBusinessName() != null ? tx.getPayee().getBusinessName() : tx.getPayee().getFullName())
+                .payeeName(resolveDisplayName(tx.getPayee()))
                 .payeeUpiId(tx.getPayee().getUpiId())
                 .amount(tx.getAmount())
                 .currency(tx.getCurrency())
@@ -591,5 +591,15 @@ public class PaymentGatewayService {
                 .paidAt(tx.getPaidAt() != null ? tx.getPaidAt().toString() : null)
                 .createdAt(tx.getCreatedAt() != null ? tx.getCreatedAt().toString() : null)
                 .build();
+    }
+
+    private static String resolveDisplayName(User user) {
+        if (user == null) {
+            return "Property Owner";
+        }
+        if (user.getBusinessName() != null && !user.getBusinessName().isBlank()) {
+            return user.getBusinessName().trim();
+        }
+        return user.getFullName() != null && !user.getFullName().isBlank() ? user.getFullName().trim() : user.getEmail();
     }
 }
