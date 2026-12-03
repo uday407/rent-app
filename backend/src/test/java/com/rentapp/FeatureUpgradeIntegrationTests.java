@@ -623,6 +623,54 @@ class FeatureUpgradeIntegrationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2));
 
+        // Admin Create User + Phone Number Login + Profile Self-Service Change Email + Admin Update Email
+        MvcResult adminCreatedRes = mockMvc.perform(post("/api/admin/users")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fullName\":\"Ramesh Field\",\"email\":\"ramesh-field@test.com\",\"phone\":\"9988776655\",\"password\":\"ramesh123\",\"role\":\"FIELD_AGENT\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("ramesh-field@test.com"))
+                .andReturn();
+        long createdUserId = objectMapper.readTree(adminCreatedRes.getResponse().getContentAsString()).get("id").asLong();
+
+        // Phone number login works with 10-digit phone or +91 prefix
+        MvcResult phoneLoginRes = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"+91 9988776655\",\"password\":\"ramesh123\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("ramesh-field@test.com"))
+                .andReturn();
+        String rameshToken = objectMapper.readTree(phoneLoginRes.getResponse().getContentAsString()).get("token").asText();
+
+        // Self-service Profile Change Email returns a fresh working JWT token
+        MvcResult changedEmailRes = mockMvc.perform(post("/api/profile/change-email")
+                        .header("Authorization", "Bearer " + rameshToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"ramesh123\",\"newEmail\":\"ramesh.new@test.com\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("ramesh.new@test.com"))
+                .andReturn();
+        String rameshNewToken = objectMapper.readTree(changedEmailRes.getResponse().getContentAsString()).get("token").asText();
+
+        mockMvc.perform(get("/api/profile/me")
+                        .header("Authorization", "Bearer " + rameshNewToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("ramesh.new@test.com"));
+
+        // Admin updates user email directly
+        mockMvc.perform(patch("/api/admin/users/" + createdUserId + "/email")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"newEmail\":\"ramesh.admin@test.com\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("ramesh.admin@test.com"));
+
+        // Login works with Admin-updated email
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"ramesh.admin@test.com\",\"password\":\"ramesh123\"}"))
+                .andExpect(status().isOk());
+
         // Property with booking/lease history cannot be hard deleted
         mockMvc.perform(delete("/api/properties/" + propId)
                         .header("Authorization", "Bearer " + adminToken))

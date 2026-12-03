@@ -76,6 +76,21 @@ public class AdminController {
         return ResponseEntity.ok(AuthService.toUserSummary(saved));
     }
 
+    @PostMapping("/users")
+    public ResponseEntity<AuthDTO.UserSummary> createUser(
+            @Valid @RequestBody AuthDTO.AdminCreateUserRequest request,
+            Authentication auth) {
+        return ResponseEntity.ok(authService.adminCreateUser(request, auth.getName()));
+    }
+
+    @PatchMapping("/users/{userId}/email")
+    public ResponseEntity<AuthDTO.UserSummary> updateUserEmail(
+            @PathVariable Long userId,
+            @Valid @RequestBody AuthDTO.AdminUpdateEmailRequest request,
+            Authentication auth) {
+        return ResponseEntity.ok(authService.adminUpdateUserEmail(userId, request.getNewEmail(), auth.getName()));
+    }
+
     @PatchMapping("/users/{userId}/reset-password")
     public ResponseEntity<Map<String, String>> resetUserPassword(
             @PathVariable Long userId,

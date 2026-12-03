@@ -145,12 +145,38 @@ public class AuthService {
     }
 
     public AuthDTO.AuthResponse login(AuthDTO.LoginRequest request) {
-        String normalizedEmail = request.getEmail().trim().toLowerCase();
+        String rawIdentifier = request.getEmail().trim();
+        String resolvedEmail = rawIdentifier.toLowerCase();
+
+        if (!rawIdentifier.contains("@") && userRepository.findByEmail(resolvedEmail).isEmpty()) {
+            String digits = rawIdentifier.replaceAll("\\D", "");
+            if (digits.length() >= 7) {
+                String tail10 = digits.length() >= 10 ? digits.substring(digits.length() - 10) : digits;
+                List<User> phoneMatches = userRepository.findAll().stream()
+                        .filter(u -> u.getPhone() != null && !u.getPhone().isBlank())
+                        .filter(u -> {
+                            String pDigits = u.getPhone().replaceAll("\\D", "");
+                            if (pDigits.isEmpty()) return false;
+                            if (pDigits.equals(digits)) return true;
+                            if (digits.length() >= 10 && pDigits.length() >= 10) {
+                                return pDigits.substring(pDigits.length() - 10).equals(tail10);
+                            }
+                            return false;
+                        })
+                        .toList();
+                if (phoneMatches.size() == 1) {
+                    resolvedEmail = phoneMatches.get(0).getEmail();
+                } else if (phoneMatches.size() > 1) {
+                    throw new BadRequestException("Multiple accounts share this phone number. Please sign in with your Email ID.");
+                }
+            }
+        }
+
         Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(normalizedEmail, request.getPassword())
+                new UsernamePasswordAuthenticationToken(resolvedEmail, request.getPassword())
         );
 
-        User user = userRepository.findByEmail(normalizedEmail)
+        User user = userRepository.findByEmail(resolvedEmail)
                 .orElseThrow(() -> new BadRequestException("User not found"));
 
         if (user.getStatus() != User.UserStatus.ACTIVE) {
@@ -379,6 +405,92 @@ public class AuthService {
                 Notification.NotificationType.GENERAL);
         auditService.logAction(adminEmail, "ADMIN", "ADMIN_PASSWORD_RESET", "User", userId,
                 "Admin reset password for " + user.getEmail());
+    }
+
+    @Transactional
+    public AuthDTO.AuthResponse changeEmail(String currentEmail, AuthDTO.ChangeEmailRequest req) {
+        User user = userRepository.findByEmail(currentEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        if (!passwordEncoder.matches(req.getCurrentPassword(), user.getPassword())) {
+            throw new BadRequestException("Current password is incorrect");
+        }
+        String nextEmail = req.getNewEmail().trim().toLowerCase();
+        if (nextEmail.equalsIgnoreCase(user.getEmail())) {
+            throw new BadRequestException("New email must be different from your current email");
+        }
+        if (userRepository.existsByEmail(nextEmail)) {
+            throw new BadRequestException("Email already registered: " + nextEmail);
+        }
+
+        String oldEmail = user.getEmail();
+        user.setEmail(nextEmail);
+        User saved = userRepository.save(user);
+
+        String newToken = jwtTokenProvider.generateToken(saved.getEmail());
+        auditService.notify(saved, "Login Email Updated",
+                "Your login email was updated from " + oldEmail + " to " + nextEmail + ".",
+                Notification.NotificationType.GENERAL);
+        auditService.logAction(nextEmail, saved.getRole().name(), "EMAIL_CHANGED", "User", saved.getId(),
+                "Email changed: " + oldEmail + " -> " + nextEmail);
+
+        return buildAuthResponse(newToken, saved);
+    }
+
+    @Transactional
+    public AuthDTO.UserSummary adminUpdateUserEmail(Long userId, String newEmail, String adminEmail) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        if (user.getRole() == User.Role.ADMIN && !user.getEmail().equalsIgnoreCase(adminEmail)) {
+            throw new BadRequestException("Cannot change another Admin account email");
+        }
+        String nextEmail = newEmail.trim().toLowerCase();
+        if (nextEmail.equalsIgnoreCase(user.getEmail())) {
+            throw new BadRequestException("New email is identical to the current email");
+        }
+        if (userRepository.existsByEmail(nextEmail)) {
+            throw new BadRequestException("Email already registered: " + nextEmail);
+        }
+
+        String oldEmail = user.getEmail();
+        user.setEmail(nextEmail);
+        User saved = userRepository.save(user);
+        auditService.notify(saved, "Login Email Updated by Admin",
+                "Platform Admin updated your login email from " + oldEmail + " to " + nextEmail + ".",
+                Notification.NotificationType.GENERAL);
+        auditService.logAction(adminEmail, "ADMIN", "ADMIN_EMAIL_UPDATED", "User", userId,
+                "Email updated: " + oldEmail + " -> " + nextEmail);
+
+        return toUserSummary(saved);
+    }
+
+    @Transactional
+    public AuthDTO.UserSummary adminCreateUser(AuthDTO.AdminCreateUserRequest req, String adminEmail) {
+        if (req.getRole() == User.Role.ADMIN) {
+            throw new BadRequestException("Creating ADMIN accounts via this form is restricted.");
+        }
+        String normalizedEmail = req.getEmail().trim().toLowerCase();
+        if (userRepository.existsByEmail(normalizedEmail)) {
+            throw new BadRequestException("Email already registered: " + normalizedEmail);
+        }
+        User created = userRepository.save(User.builder()
+                .fullName(req.getFullName().trim())
+                .email(normalizedEmail)
+                .phone(trimOrNull(req.getPhone()))
+                .password(passwordEncoder.encode(req.getPassword()))
+                .role(req.getRole())
+                .status(User.UserStatus.ACTIVE)
+                .aadhaarStatus(User.AadhaarStatus.UNVERIFIED)
+                .profileCompleted(false)
+                .build());
+
+        auditService.notify(created, "Account Created by Admin",
+                "Welcome! Your " + created.getRole().name() + " account was created. You can sign in using "
+                        + created.getEmail() + (created.getPhone() != null ? " or phone " + created.getPhone() : "") + ".",
+                Notification.NotificationType.GENERAL);
+        auditService.logAction(adminEmail, "ADMIN", "ADMIN_USER_CREATED", "User", created.getId(),
+                "Created " + created.getRole().name() + " user: " + created.getEmail());
+
+        return toUserSummary(created);
     }
 
     private static String sha256Hex(String raw) {

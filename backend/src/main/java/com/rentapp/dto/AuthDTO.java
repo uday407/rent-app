@@ -96,8 +96,7 @@ public class AuthDTO {
 
     @Data
     public static class LoginRequest {
-        @Email
-        @NotBlank
+        @NotBlank(message = "Email or phone number is required")
         private String email;
 
         @NotBlank
@@ -214,5 +213,41 @@ public class AuthDTO {
         @NotBlank(message = "New password is required")
         @Size(min = 6, message = "New password must be at least 6 characters")
         private String newPassword;
+    }
+
+    @Data
+    public static class ChangeEmailRequest {
+        @NotBlank(message = "Current password is required")
+        private String currentPassword;
+
+        @Email(message = "Valid new email is required")
+        @NotBlank(message = "New email is required")
+        private String newEmail;
+    }
+
+    @Data
+    public static class AdminUpdateEmailRequest {
+        @Email(message = "Valid new email is required")
+        @NotBlank(message = "New email is required")
+        private String newEmail;
+    }
+
+    @Data
+    public static class AdminCreateUserRequest {
+        @NotBlank(message = "Full name is required")
+        private String fullName;
+
+        @Email(message = "Valid email is required")
+        @NotBlank(message = "Email is required")
+        private String email;
+
+        private String phone;
+
+        @NotBlank(message = "Password is required")
+        @Size(min = 6, message = "Password must be at least 6 characters")
+        private String password;
+
+        @NotNull(message = "Role is required")
+        private User.Role role;
     }
 }

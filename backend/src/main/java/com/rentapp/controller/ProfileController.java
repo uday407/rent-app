@@ -36,4 +36,11 @@ public class ProfileController {
         authService.changePassword(auth.getName(), request);
         return ResponseEntity.ok(Map.of("message", "Password updated successfully!"));
     }
+
+    @PostMapping("/change-email")
+    public ResponseEntity<AuthDTO.AuthResponse> changeEmail(
+            @Valid @RequestBody AuthDTO.ChangeEmailRequest request,
+            Authentication auth) {
+        return ResponseEntity.ok(authService.changeEmail(auth.getName(), request));
+    }
 }

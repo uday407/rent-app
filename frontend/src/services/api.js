@@ -53,6 +53,7 @@ export const profileAPI = {
   getMe: () => api.get('/profile/me'),
   updateMe: (data) => api.put('/profile/me', data),
   changePassword: (data) => api.post('/profile/change-password', data),
+  changeEmail: (data) => api.post('/profile/change-email', data),
 };
 
 export const paymentGatewayAPI = {
@@ -170,9 +171,11 @@ export const operationsAPI = {
 export const adminAPI = {
   dashboard: () => api.get('/admin/dashboard'),
   users: () => api.get('/admin/users'),
+  createUser: (data) => api.post('/admin/users', data),
   agents: () => api.get('/admin/agents'),
   updateUserStatus: (userId, status) => api.patch(`/admin/users/${userId}/status`, null, { params: { status } }),
   verifyAadhaar: (userId, status) => api.patch(`/admin/users/${userId}/verify-aadhaar`, null, { params: { status } }),
+  updateUserEmail: (userId, newEmail) => api.patch(`/admin/users/${userId}/email`, { newEmail }),
   resetUserPassword: (userId, newPassword) => api.patch(`/admin/users/${userId}/reset-password`, { newPassword }),
   auditLogs: () => api.get('/admin/audit-logs'),
   addListingPhoto: (data) => api.post('/admin/media/listing/add', data),

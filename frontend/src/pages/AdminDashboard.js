@@ -42,6 +42,7 @@ const AdminDashboard = () => {
   const [activeSupportUser, setActiveSupportUser] = useState(null);
   const [supportMessages, setSupportMessages] = useState([]);
   const [supportReply, setSupportReply] = useState('');
+  const [newUserForm, setNewUserForm] = useState({ fullName: '', email: '', phone: '', password: '', role: 'LANDLORD' });
 
   useEffect(() => { loadDashboard(); }, []);
   useEffect(() => {
@@ -482,66 +483,116 @@ const AdminDashboard = () => {
       )}
 
       {tab === 'users' && (
-        <div style={uiStyles.card}>
-          <h3 style={{ marginTop: 0 }}>Platform Users ({users.length})</h3>
-          {users.map((u) => (
-            <div key={u.id} style={{ padding: '12px 0', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-              <div className="rm-wrap-anywhere" style={{ flex: '1 1 240px' }}>
-                <strong>{u.fullName}</strong> <span style={{ fontSize: 12.5, color: '#64748b' }}>({u.email})</span>
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginTop: 4 }}>
-                  <span style={statusStyle(u.role)}>{u.role}</span>
-                  {u.aadhaarStatus && u.aadhaarStatus !== 'UNVERIFIED' && (
-                    <span style={statusStyle(u.aadhaarStatus === 'VERIFIED' ? 'APPROVED' : 'PENDING')}>
-                      Aadhaar: {u.aadhaarStatus}{u.aadhaarLast4 ? ` (••${u.aadhaarLast4})` : ''}
-                    </span>
+        <div>
+          <div style={uiStyles.card}>
+            <h3 style={{ marginTop: 0 }}>➕ Create User (Tenant / Landlord / Field Agent)</h3>
+            <p style={{ fontSize: 12.5, color: '#64748b', marginTop: 0 }}>
+              Create an account directly for users who need help signing up. Users can sign in using their Email OR 10-digit Phone Number.
+            </p>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                try {
+                  const res = await adminAPI.createUser(newUserForm);
+                  setMsg(`✅ Created ${res.data.role} account: ${res.data.fullName} (${res.data.email})`);
+                  setNewUserForm({ fullName: '', email: '', phone: '', password: '', role: 'LANDLORD' });
+                  loadUsers();
+                } catch (err) {
+                  setMsg('❌ ' + (err.response?.data?.message || 'Failed to create user'));
+                }
+              }}
+              style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8, alignItems: 'center' }}
+            >
+              <input required placeholder="Full Name" value={newUserForm.fullName} onChange={(e) => setNewUserForm({ ...newUserForm, fullName: e.target.value })} style={{ ...uiStyles.input, marginBottom: 0 }} />
+              <input type="email" required placeholder="Email ID" value={newUserForm.email} onChange={(e) => setNewUserForm({ ...newUserForm, email: e.target.value })} style={{ ...uiStyles.input, marginBottom: 0 }} />
+              <input placeholder="Phone Number (10 digits)" value={newUserForm.phone} onChange={(e) => setNewUserForm({ ...newUserForm, phone: e.target.value })} style={{ ...uiStyles.input, marginBottom: 0 }} />
+              <select value={newUserForm.role} onChange={(e) => setNewUserForm({ ...newUserForm, role: e.target.value })} style={{ ...uiStyles.input, marginBottom: 0 }}>
+                <option value="LANDLORD">Landlord</option>
+                <option value="TENANT">Tenant</option>
+                <option value="FIELD_AGENT">Field Agent</option>
+              </select>
+              <input type="password" required minLength={6} placeholder="Password (6+ chars)" value={newUserForm.password} onChange={(e) => setNewUserForm({ ...newUserForm, password: e.target.value })} style={{ ...uiStyles.input, marginBottom: 0 }} />
+              <button type="submit" style={uiStyles.btnSuccess}>Create Account</button>
+            </form>
+          </div>
+
+          <div style={uiStyles.card}>
+            <h3 style={{ marginTop: 0 }}>Platform Users ({users.length})</h3>
+            {users.map((u) => (
+              <div key={u.id} style={{ padding: '12px 0', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                <div className="rm-wrap-anywhere" style={{ flex: '1 1 240px' }}>
+                  <strong>{u.fullName}</strong> <span style={{ fontSize: 12.5, color: '#64748b' }}>({u.email}{u.phone ? ` • ${u.phone}` : ''})</span>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginTop: 4 }}>
+                    <span style={statusStyle(u.role)}>{u.role}</span>
+                    {u.aadhaarStatus && u.aadhaarStatus !== 'UNVERIFIED' && (
+                      <span style={statusStyle(u.aadhaarStatus === 'VERIFIED' ? 'APPROVED' : 'PENDING')}>
+                        Aadhaar: {u.aadhaarStatus}{u.aadhaarLast4 ? ` (••${u.aadhaarLast4})` : ''}
+                      </span>
+                    )}
+                    {u.aadhaarDocUrl && (
+                      <a href={resolveMediaUrl(u.aadhaarDocUrl)} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: '#1d4ed8' }}>
+                        View Aadhaar Doc
+                      </a>
+                    )}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                  {u.role === 'TENANT' && u.aadhaarStatus === 'SUBMITTED' && (
+                    <button
+                      style={uiStyles.btnSuccess}
+                      onClick={async () => {
+                        await adminAPI.verifyAadhaar(u.id, 'VERIFIED');
+                        setMsg(`✅ Verified Aadhaar for ${u.fullName}`);
+                        loadUsers();
+                      }}
+                    >
+                      Verify Aadhaar
+                    </button>
                   )}
-                  {u.aadhaarDocUrl && (
-                    <a href={resolveMediaUrl(u.aadhaarDocUrl)} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: '#1d4ed8' }}>
-                      View Aadhaar Doc
-                    </a>
+                  <span style={statusStyle(u.status)}>{u.status}</span>
+                  {u.role !== 'ADMIN' && (
+                    <>
+                      <button
+                        style={uiStyles.btnSecondary}
+                        onClick={async () => {
+                          const nextEmail = window.prompt(`Enter new Email ID for ${u.fullName} (current: ${u.email}):`, u.email);
+                          if (!nextEmail || nextEmail.trim().toLowerCase() === u.email.toLowerCase()) return;
+                          try {
+                            await adminAPI.updateUserEmail(u.id, nextEmail.trim());
+                            setMsg(`✉️ Updated email for ${u.fullName} to ${nextEmail.trim().toLowerCase()}`);
+                            loadUsers();
+                          } catch (err) {
+                            setMsg('❌ ' + (err.response?.data?.message || 'Email update failed'));
+                          }
+                        }}
+                      >
+                        ✉️ Change Email
+                      </button>
+                      <button
+                        style={uiStyles.btnSecondary}
+                        onClick={async () => {
+                          const pwd = window.prompt(`Enter a new temporary password (minimum 6 characters) for ${u.fullName} (${u.email}):`);
+                          if (!pwd) return;
+                          if (pwd.trim().length < 6) return setMsg('❌ Temporary password must be at least 6 characters.');
+                          try {
+                            await adminAPI.resetUserPassword(u.id, pwd.trim());
+                            setMsg(`🔑 Password reset for ${u.fullName}! Share the temporary password securely.`);
+                          } catch (err) {
+                            setMsg('❌ ' + (err.response?.data?.message || 'Password reset failed'));
+                          }
+                        }}
+                      >
+                        🔑 Reset Password
+                      </button>
+                      <button style={uiStyles.btnSecondary} onClick={() => toggleUserStatus(u)}>
+                        {u.status === 'ACTIVE' ? 'Suspend' : 'Activate'}
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                {u.role === 'TENANT' && u.aadhaarStatus === 'SUBMITTED' && (
-                  <button
-                    style={uiStyles.btnSuccess}
-                    onClick={async () => {
-                      await adminAPI.verifyAadhaar(u.id, 'VERIFIED');
-                      setMsg(`✅ Verified Aadhaar for ${u.fullName}`);
-                      loadUsers();
-                    }}
-                  >
-                    Verify Aadhaar
-                  </button>
-                )}
-                <span style={statusStyle(u.status)}>{u.status}</span>
-                {u.role !== 'ADMIN' && (
-                  <>
-                    <button
-                      style={uiStyles.btnSecondary}
-                      onClick={async () => {
-                        const pwd = window.prompt(`Enter a new temporary password (minimum 6 characters) for ${u.fullName} (${u.email}):`);
-                        if (!pwd) return;
-                        if (pwd.trim().length < 6) return setMsg('❌ Temporary password must be at least 6 characters.');
-                        try {
-                          await adminAPI.resetUserPassword(u.id, pwd.trim());
-                          setMsg(`🔑 Password reset for ${u.fullName}! Share the temporary password securely.`);
-                        } catch (err) {
-                          setMsg('❌ ' + (err.response?.data?.message || 'Password reset failed'));
-                        }
-                      }}
-                    >
-                      🔑 Reset Password
-                    </button>
-                    <button style={uiStyles.btnSecondary} onClick={() => toggleUserStatus(u)}>
-                      {u.status === 'ACTIVE' ? 'Suspend' : 'Activate'}
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       )}
 

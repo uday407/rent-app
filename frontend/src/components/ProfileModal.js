@@ -13,12 +13,17 @@ const ProfileModal = ({ open, onClose }) => {
   const [showPwd, setShowPwd] = useState(false);
   const [pwdSaving, setPwdSaving] = useState(false);
   const [pwdStatus, setPwdStatus] = useState('');
+  const [emailForm, setEmailForm] = useState({ currentPassword: '', newEmail: '' });
+  const [emailSaving, setEmailSaving] = useState(false);
+  const [emailStatus, setEmailStatus] = useState('');
 
   useEffect(() => {
     if (!open) return;
     setStatus('');
     setPwdStatus('');
+    setEmailStatus('');
     setPwdForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+    setEmailForm({ currentPassword: '', newEmail: '' });
     profileAPI.getMe()
       .then((res) => setForm(res.data))
       .catch(() => setStatus('❌ Could not load profile details'));
@@ -322,6 +327,69 @@ const ProfileModal = ({ open, onClose }) => {
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
               <button type="submit" disabled={pwdSaving} style={uiStyles.btnSuccess}>
                 {pwdSaving ? 'Updating...' : 'Update Password'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {form && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setEmailStatus('');
+              setEmailSaving(true);
+              try {
+                const res = await profileAPI.changeEmail({
+                  currentPassword: emailForm.currentPassword,
+                  newEmail: emailForm.newEmail.trim(),
+                });
+                if (res.data?.token) {
+                  localStorage.setItem('token', res.data.token);
+                }
+                if (res.data?.email) {
+                  updateLocalUser({ email: res.data.email });
+                  setForm((prev) => ({ ...prev, email: res.data.email }));
+                }
+                setEmailStatus(`✅ Login email updated to ${res.data?.email || emailForm.newEmail}!`);
+                setEmailForm({ currentPassword: '', newEmail: '' });
+              } catch (err) {
+                setEmailStatus('❌ ' + (err.response?.data?.message || 'Failed to update email'));
+              } finally {
+                setEmailSaving(false);
+              }
+            }}
+            style={{ marginTop: 18, paddingTop: 14, borderTop: '1px solid #e2e8f0' }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+              <strong style={{ fontSize: 14 }}>✉️ Change Login Email</strong>
+              <span style={{ fontSize: 12, color: '#64748b' }}>Current: <strong>{form.email}</strong></span>
+            </div>
+            {emailStatus && (
+              <div style={{ padding: '8px 10px', borderRadius: 8, marginBottom: 10, fontSize: 12.5, background: emailStatus.startsWith('✅') ? '#dcfce7' : '#fee2e2', color: emailStatus.startsWith('✅') ? '#166534' : '#991b1b' }}>
+                {emailStatus}
+              </div>
+            )}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 8 }}>
+              <input
+                type="email"
+                required
+                placeholder="New Email Address"
+                value={emailForm.newEmail}
+                onChange={(e) => setEmailForm({ ...emailForm, newEmail: e.target.value })}
+                style={{ ...uiStyles.input, marginBottom: 0 }}
+              />
+              <input
+                type="password"
+                required
+                placeholder="Confirm Current Password"
+                value={emailForm.currentPassword}
+                onChange={(e) => setEmailForm({ ...emailForm, currentPassword: e.target.value })}
+                style={{ ...uiStyles.input, marginBottom: 0 }}
+              />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
+              <button type="submit" disabled={emailSaving} style={uiStyles.btnPrimary}>
+                {emailSaving ? 'Updating Email...' : 'Update Login Email'}
               </button>
             </div>
           </form>

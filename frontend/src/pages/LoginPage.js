@@ -142,14 +142,14 @@ const LoginPage = () => {
 
         {!forgotMode ? (
           <form onSubmit={handleSubmit}>
-            <label style={{ fontSize: 13, fontWeight: 600, display: 'block', marginBottom: 4 }}>Email Address</label>
+            <label style={{ fontSize: 13, fontWeight: 600, display: 'block', marginBottom: 4 }}>Email Address or Phone Number</label>
             <input
-              type="email"
+              type="text"
               required
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
               style={uiStyles.input}
-              placeholder="you@example.com"
+              placeholder="you@example.com or 9848011223"
             />
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
@@ -159,7 +159,7 @@ const LoginPage = () => {
                 onClick={() => {
                   setForgotMode(true);
                   setResetStep(1);
-                  setResetForm({ email: form.email || '', otp: '', newPassword: '' });
+                  setResetForm({ email: (form.email || '').includes('@') ? form.email : '', otp: '', newPassword: '' });
                   setError('');
                   setSuccessMsg('');
                 }}
