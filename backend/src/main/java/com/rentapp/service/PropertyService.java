@@ -427,6 +427,47 @@ public class PropertyService {
         return toBedResponse(saved);
     }
 
+    @Transactional
+    public BedDTO.Response updateBedPricing(Long bedId, BedDTO.UpdatePricingRequest req, String userEmail) {
+        Bed bed = bedRepository.findById(bedId)
+                .orElseThrow(() -> new ResourceNotFoundException("Bed not found"));
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        if (user.getRole() != User.Role.ADMIN && !bed.getRoom().getProperty().getLandlord().getEmail().equals(userEmail)) {
+            throw new BadRequestException("You can only update rent for your own beds");
+        }
+
+        BigDecimal oldRent = bed.getMonthlyRent();
+        bed.setMonthlyRent(req.getMonthlyRent());
+        if (req.getDepositAmount() != null) {
+            bed.setDepositAmount(req.getDepositAmount());
+        }
+        Bed saved = bedRepository.save(bed);
+        propertySearchCache.evictAllAfterCommit();
+
+        auditService.logAction(userEmail, user.getRole().name(),
+                "BED_RENT_UPDATED", "Bed", saved.getId(),
+                "Rent revised from ₹" + oldRent + " to ₹" + req.getMonthlyRent());
+
+        if (Boolean.TRUE.equals(req.getUpdateActiveLease())) {
+            List<Lease> activeLeases = leaseRepository.findByBedIdAndStatusIn(
+                    bedId, List.of(Lease.LeaseStatus.ACTIVE, Lease.LeaseStatus.NOTICE_PERIOD));
+            for (Lease lease : activeLeases) {
+                lease.setMonthlyRent(req.getMonthlyRent());
+                if (req.getDepositAmount() != null) {
+                    lease.setDepositAmount(req.getDepositAmount());
+                }
+                leaseRepository.save(lease);
+                auditService.notify(lease.getTenant(),
+                        "Monthly Rent Revised to ₹" + req.getMonthlyRent(),
+                        "Rent for Bed " + saved.getBedNumber() + " at " + saved.getRoom().getProperty().getName()
+                                + " has been updated from ₹" + oldRent + " to ₹" + req.getMonthlyRent() + " for upcoming monthly invoices.",
+                        Notification.NotificationType.RENT_DUE);
+            }
+        }
+        return toBedResponse(saved);
+    }
+
     @Transactional(readOnly = true)
     public List<BedDTO.Response> getPropertyBeds(Long propertyId) {
         return bedRepository.findByRoomPropertyId(propertyId).stream()

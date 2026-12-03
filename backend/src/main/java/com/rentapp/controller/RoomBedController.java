@@ -49,4 +49,13 @@ public class RoomBedController {
             Authentication auth) {
         return ResponseEntity.ok(propertyService.updateBedMediaAndItems(bedId, request, auth.getName()));
     }
+
+    @PatchMapping("/api/beds/{bedId}/pricing")
+    @PreAuthorize("hasAnyRole('LANDLORD', 'ADMIN')")
+    public ResponseEntity<BedDTO.Response> updateBedPricing(
+            @PathVariable Long bedId,
+            @Valid @RequestBody BedDTO.UpdatePricingRequest request,
+            Authentication auth) {
+        return ResponseEntity.ok(propertyService.updateBedPricing(bedId, request, auth.getName()));
+    }
 }

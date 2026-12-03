@@ -37,6 +37,18 @@ public class BedDTO {
     }
 
     @Data
+    public static class UpdatePricingRequest {
+        @NotNull(message = "Monthly rent is required")
+        @DecimalMin("500.0")
+        private BigDecimal monthlyRent;
+
+        @DecimalMin("0.0")
+        private BigDecimal depositAmount;
+
+        private Boolean updateActiveLease;
+    }
+
+    @Data
     public static class Response {
         private Long id;
         private String bedNumber;

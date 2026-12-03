@@ -2,11 +2,13 @@ import React, { useState, useEffect, useRef } from 'react';
 import { propertyAPI, maintenanceAPI, bookingAPI, operationsAPI, resolveMediaUrl } from '../services/api';
 import { AppShell, uiStyles, statusStyle } from '../components/AppShell';
 import { HyderabadSkyline } from '../components/HeritageMotifs';
+import SupportChatPanel from '../components/SupportChatPanel';
 
 const TABS = [
   { key: 'verify', label: '🔍 Property Verification Queue' },
   { key: 'tickets', label: '🔧 Assigned Maintenance' },
   { key: 'inspections', label: '📸 Move-In / Move-Out Inspections' },
+  { key: 'support', label: '💬 Admin Support' },
 ];
 
 const AgentDashboard = () => {
@@ -329,6 +331,8 @@ const AgentDashboard = () => {
           ))}
         </div>
       )}
+
+      {tab === 'support' && <SupportChatPanel roleLabel="Field Agent" />}
     </AppShell>
   );
 };

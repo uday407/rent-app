@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { adminAPI, propertyAPI, maintenanceAPI, bookingAPI, operationsAPI, financeAPI, resolveMediaUrl } from '../services/api';
+import { adminAPI, propertyAPI, maintenanceAPI, bookingAPI, operationsAPI, financeAPI, supportAPI, resolveMediaUrl } from '../services/api';
 import { AppShell, uiStyles, statusStyle } from '../components/AppShell';
 import { HyderabadSkyline } from '../components/HeritageMotifs';
 
@@ -11,6 +11,7 @@ const TABS = [
   { key: 'bookings', label: '🛏️ Bookings & Rent' },
   { key: 'maintenance', label: '🔧 Maintenance Dispatch' },
   { key: 'disputes', label: '⚖️ Disputes & Audit Logs' },
+  { key: 'support', label: '💬 Support Inbox' },
 ];
 
 const AdminDashboard = () => {
@@ -36,6 +37,12 @@ const AdminDashboard = () => {
   const [auditMediaList, setAuditMediaList] = useState([]);
   const [auditModReason, setAuditModReason] = useState({});
 
+  // Direct Support Inbox state
+  const [supportThreads, setSupportThreads] = useState([]);
+  const [activeSupportUser, setActiveSupportUser] = useState(null);
+  const [supportMessages, setSupportMessages] = useState([]);
+  const [supportReply, setSupportReply] = useState('');
+
   useEffect(() => { loadDashboard(); }, []);
   useEffect(() => {
     if (tab === 'users') loadUsers();
@@ -44,6 +51,7 @@ const AdminDashboard = () => {
     if (tab === 'bookings') { loadBookings(); loadPayments(); }
     if (tab === 'maintenance') { loadTickets(); loadAgents(); }
     if (tab === 'disputes') { loadDisputes(); loadAuditLogs(); }
+    if (tab === 'support') { loadSupportThreads(); loadUsers(); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
 
@@ -57,6 +65,32 @@ const AdminDashboard = () => {
   const loadDisputes = async () => { try { setDisputes((await operationsAPI.myDisputes()).data); } catch (e) {} };
   const loadAuditLogs = async () => { try { setAuditLogs((await adminAPI.auditLogs()).data); } catch (e) {} };
   const loadAuditMedia = async () => { try { setAuditMediaList((await adminAPI.allAuditMedia()).data); } catch (e) {} };
+  const loadSupportThreads = async () => { try { setSupportThreads((await supportAPI.threads()).data || []); } catch (e) {} };
+
+  const openSupportThread = async (target) => {
+    setActiveSupportUser(target);
+    try {
+      const res = await supportAPI.threadByUser(target.userId || target.id);
+      setSupportMessages(res.data || []);
+      loadSupportThreads();
+    } catch (err) {
+      setMsg('❌ ' + (err.response?.data?.message || 'Failed to load support thread'));
+    }
+  };
+
+  const sendAdminReply = async (e) => {
+    e.preventDefault();
+    if (!activeSupportUser || !supportReply.trim()) return;
+    const targetId = activeSupportUser.userId || activeSupportUser.id;
+    try {
+      const res = await supportAPI.replyToUser(targetId, supportReply.trim());
+      setSupportMessages((prev) => [...prev, res.data]);
+      setSupportReply('');
+      loadSupportThreads();
+    } catch (err) {
+      setMsg('❌ ' + (err.response?.data?.message || 'Reply failed'));
+    }
+  };
 
   const loadPropDetail = async (id) => {
     setSelectedPropId(id);
@@ -600,6 +634,122 @@ const AdminDashboard = () => {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'support' && (
+        <div className="rm-grid-2" style={{ gap: 18 }}>
+          <div style={uiStyles.card}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <h3 style={{ margin: 0 }}>💬 Direct Member Conversations ({supportThreads.length})</h3>
+              <button type="button" style={uiStyles.btnSecondary} onClick={loadSupportThreads}>🔄 Refresh</button>
+            </div>
+            {supportThreads.length === 0 && (
+              <p style={{ color: '#64748b', fontSize: 13 }}>No active support threads yet. Pick any member below to message directly.</p>
+            )}
+            {supportThreads.map((th) => {
+              const isSelected = activeSupportUser && Number(activeSupportUser.userId || activeSupportUser.id) === Number(th.userId);
+              return (
+                <div
+                  key={th.userId}
+                  onClick={() => openSupportThread(th)}
+                  style={{
+                    padding: 10,
+                    borderRadius: 8,
+                    border: `1px solid ${isSelected ? '#2563eb' : '#e2e8f0'}`,
+                    background: isSelected ? '#eff6ff' : '#fff',
+                    marginBottom: 8,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                    <strong>{th.userName} ({th.userRole})</strong>
+                    {th.unreadCount > 0 && (
+                      <span style={{ ...uiStyles.badge, background: '#fee2e2', color: '#991b1b' }}>{th.unreadCount} new</span>
+                    )}
+                  </div>
+                  <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>{th.lastMessage}</div>
+                </div>
+              );
+            })}
+
+            <div style={{ marginTop: 14, borderTop: '1px solid #e2e8f0', paddingTop: 12 }}>
+              <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 6 }}>Start Chat with Any User</div>
+              <select
+                style={{ ...uiStyles.input, marginBottom: 0 }}
+                value=""
+                onChange={(e) => {
+                  const chosen = users.find((u) => String(u.id) === e.target.value);
+                  if (chosen) openSupportThread({ userId: chosen.id, userName: chosen.fullName, userRole: chosen.role, userEmail: chosen.email });
+                }}
+              >
+                <option value="">Select Tenant / Landlord / Field Agent...</option>
+                {users.filter((u) => u.role !== 'ADMIN').map((u) => (
+                  <option key={u.id} value={u.id}>{u.fullName} ({u.role}) — {u.email}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div style={uiStyles.card}>
+            {!activeSupportUser ? (
+              <div style={{ padding: '3rem 1rem', textAlign: 'center', color: '#64748b' }}>
+                Select a conversation on the left to view messages and reply directly.
+              </div>
+            ) : (
+              <>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                  <div>
+                    <h3 style={{ margin: 0 }}>{activeSupportUser.userName}</h3>
+                    <div style={{ fontSize: 12, color: '#64748b' }}>{activeSupportUser.userRole} {activeSupportUser.userEmail ? `• ${activeSupportUser.userEmail}` : ''}</div>
+                  </div>
+                  <button type="button" style={uiStyles.btnSecondary} onClick={() => openSupportThread(activeSupportUser)}>↻ Reload</button>
+                </div>
+
+                <div style={{ maxHeight: 360, minHeight: 220, overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: 8, padding: 10, background: '#f8fafc', display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 10 }}>
+                  {supportMessages.length === 0 && (
+                    <div style={{ textAlign: 'center', color: '#64748b', fontSize: 13, marginTop: 40 }}>No messages yet. Send the first message!</div>
+                  )}
+                  {supportMessages.map((m) => {
+                    const isAdmin = m.senderRole === 'ADMIN';
+                    return (
+                      <div
+                        key={m.id}
+                        style={{
+                          alignSelf: isAdmin ? 'flex-end' : 'flex-start',
+                          maxWidth: '82%',
+                          background: isAdmin ? '#dbeafe' : '#fff',
+                          border: '1px solid #cbd5e1',
+                          borderRadius: 8,
+                          padding: '7px 10px',
+                        }}
+                      >
+                        <div style={{ fontSize: 11, fontWeight: 700, color: isAdmin ? '#1d4ed8' : '#334155' }}>
+                          {isAdmin ? 'Admin (You)' : `${m.senderName} (${m.senderRole})`}
+                        </div>
+                        <div style={{ fontSize: 13, whiteSpace: 'pre-wrap' }}>{m.message}</div>
+                        <div style={{ fontSize: 10.5, color: '#64748b', textAlign: 'right', marginTop: 2 }}>
+                          {m.createdAt ? new Date(m.createdAt).toLocaleString('en-IN') : ''}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <form onSubmit={sendAdminReply} style={{ display: 'flex', gap: 8 }}>
+                  <input
+                    className="form-control"
+                    style={{ ...uiStyles.input, flex: 1, marginBottom: 0 }}
+                    placeholder={`Reply to ${activeSupportUser.userName}...`}
+                    value={supportReply}
+                    onChange={(e) => setSupportReply(e.target.value)}
+                    maxLength={2000}
+                  />
+                  <button type="submit" style={uiStyles.btnPrimary} disabled={!supportReply.trim()}>Send Reply</button>
+                </form>
+              </>
+            )}
           </div>
         </div>
       )}

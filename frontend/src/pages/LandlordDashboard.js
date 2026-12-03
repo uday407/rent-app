@@ -3,6 +3,7 @@ import { propertyAPI, roomBedAPI, bookingAPI, financeAPI, maintenanceAPI, operat
 import { useAuth } from '../context/AuthContext';
 import { AppShell, uiStyles, statusStyle } from '../components/AppShell';
 import { HyderabadSkyline } from '../components/HeritageMotifs';
+import SupportChatPanel from '../components/SupportChatPanel';
 import { printPaymentReceipt } from '../utils/receiptPrinter';
 
 const HOUSE_ITEM_OPTIONS = ['Fridge', 'Washing Machine', 'Water Purifier', 'Gas Stove', 'Geyser', 'WiFi Router', 'Sofa', 'Dining Table', 'CCTV', 'Power Backup', 'TV', 'Microwave'];
@@ -21,6 +22,7 @@ const TABS = [
   { key: 'bookings', label: '📋 Bookings & Move-In/Out' },
   { key: 'rent', label: '💰 Rent Records & Invoices' },
   { key: 'maintenance', label: '🔧 Maintenance & Visits' },
+  { key: 'support', label: '💬 Admin Support' },
 ];
 
 const LandlordDashboard = () => {
@@ -46,6 +48,12 @@ const LandlordDashboard = () => {
   const [payments, setPayments] = useState([]);
   const [txHistory, setTxHistory] = useState([]);
   const [invoiceForm, setInvoiceForm] = useState({ leaseId: '', billingMonth: '', dueDate: '' });
+  const [bulkInvoiceForm, setBulkInvoiceForm] = useState({ billingMonth: '', dueDate: '' });
+  const [editingBedId, setEditingBedId] = useState(null);
+  const [bedPriceForm, setBedPriceForm] = useState({ monthlyRent: '', depositAmount: '', updateActiveLease: true });
+  const [bookingFilter, setBookingFilter] = useState('ALL');
+  const [rentFilter, setRentFilter] = useState('ALL');
+  const [leaseReviseMap, setLeaseReviseMap] = useState({});
   const [tickets, setTickets] = useState([]);
   const [visits, setVisits] = useState([]);
 
@@ -249,6 +257,60 @@ const LandlordDashboard = () => {
       setInvoiceForm({ leaseId: '', billingMonth: '', dueDate: '' });
       loadPayments();
     } catch (e) { setMsg('❌ ' + (e.response?.data?.message || 'Failed to generate invoice')); }
+  };
+
+  const generateBulkInvoices = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await financeAPI.generateBulkInvoices(bulkInvoiceForm);
+      const count = res.data?.createdCount ?? 0;
+      setMsg('✅ ' + (res.data?.message || `Generated ${count} invoice(s) for active tenants!`));
+      setBulkInvoiceForm({ billingMonth: '', dueDate: '' });
+      loadPayments();
+    } catch (err) {
+      setMsg('❌ ' + (err.response?.data?.message || 'Bulk invoice generation failed'));
+    }
+  };
+
+  const saveBedPricing = async (bedId) => {
+    if (!bedPriceForm.monthlyRent || Number(bedPriceForm.monthlyRent) <= 0) {
+      return setMsg('❌ Enter a valid positive Monthly Rent.');
+    }
+    try {
+      await roomBedAPI.updateBedPricing(bedId, {
+        monthlyRent: Number(bedPriceForm.monthlyRent),
+        depositAmount: bedPriceForm.depositAmount !== '' ? Number(bedPriceForm.depositAmount) : undefined,
+        updateActiveLease: !!bedPriceForm.updateActiveLease,
+      });
+      setMsg('✅ Bed rent updated!' + (bedPriceForm.updateActiveLease ? ' Active tenant lease also updated & notified.' : ''));
+      setEditingBedId(null);
+      loadProperties();
+      loadLeases();
+    } catch (err) {
+      setMsg('❌ ' + (err.response?.data?.message || 'Failed to update bed rent'));
+    }
+  };
+
+  const reviseLeaseRent = async (lease) => {
+    const draft = leaseReviseMap[lease.id] || {};
+    const nextRent = Number(draft.monthlyRent);
+    if (!nextRent || nextRent <= 0) {
+      return setMsg('❌ Enter new Monthly Rent for Lease #' + lease.id);
+    }
+    try {
+      await financeAPI.reviseLeaseRent(lease.id, {
+        monthlyRent: nextRent,
+        depositAmount: draft.depositAmount !== '' && draft.depositAmount != null ? Number(draft.depositAmount) : undefined,
+        syncBedPrice: true,
+        reason: draft.reason || 'Annual rent revision',
+      });
+      setMsg(`✅ Rent revised to ₹${nextRent}/mo for ${lease.tenantName} (tenant notified).`);
+      setLeaseReviseMap((prev) => ({ ...prev, [lease.id]: {} }));
+      loadLeases();
+      loadProperties();
+    } catch (err) {
+      setMsg('❌ ' + (err.response?.data?.message || 'Rent revision failed'));
+    }
   };
 
   const totalBeds = properties.reduce((acc, p) => acc + (p.totalBeds || 0), 0);
@@ -532,32 +594,81 @@ const LandlordDashboard = () => {
                     {(r.beds || []).length === 0 && <div style={{ fontSize: 12, color: '#64748b', marginTop: 6 }}>No beds added yet.</div>}
                     {(r.beds || []).map((b) => (
                       <div key={b.id} style={{ padding: '8px 0', borderTop: '1px solid #f1f5f9', marginTop: 6 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                             {b.photoUrl && <img src={resolveMediaUrl(b.photoUrl)} alt={b.bedNumber} style={{ width: 48, height: 38, objectFit: 'cover', borderRadius: 6 }} />}
                             <div>
-                              <strong>{b.bedNumber}</strong> — ₹{b.monthlyRent}/mo
+                              <strong>{b.bedNumber}</strong> — ₹{b.monthlyRent}/mo {b.depositAmount ? <span style={{ fontSize: 11, color: '#64748b' }}>(Deposit: ₹{b.depositAmount})</span> : null}
                               {b.includedItems && <div style={{ fontSize: 11, color: '#475569' }}>Items: {b.includedItems}</div>}
                               {b.availableFrom && <div style={{ fontSize: 11, color: '#c2410c' }}>Vacating: {b.availableFrom}</div>}
                             </div>
                           </div>
                           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
                             <span style={statusStyle(b.status)}>{b.status}</span>
-                            <label style={{ fontSize: 10.5, color: '#1d4ed8', cursor: 'pointer' }}>
-                              + Bed Photo
-                              <input
-                                type="file"
-                                accept="image/*"
-                                style={{ display: 'none' }}
-                                onChange={(e) => uploadMultipleFiles(e.target.files, async (urls) => {
-                                  const existing = (b.photoUrls || '').split(',').map((s) => s.trim()).filter(Boolean);
-                                  await roomBedAPI.updateBedMediaItems(b.id, { photoUrl: b.photoUrl || urls[0], photoUrls: [...existing, ...urls].join(', ') });
-                                  loadProperties();
-                                })}
-                              />
-                            </label>
+                            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                              <button
+                                type="button"
+                                style={{ fontSize: 10.5, padding: '2px 7px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#fff', color: '#334155', cursor: 'pointer' }}
+                                onClick={() => {
+                                  if (editingBedId === b.id) {
+                                    setEditingBedId(null);
+                                  } else {
+                                    setEditingBedId(b.id);
+                                    setBedPriceForm({
+                                      monthlyRent: String(b.monthlyRent || ''),
+                                      depositAmount: b.depositAmount != null ? String(b.depositAmount) : '',
+                                      updateActiveLease: true,
+                                    });
+                                  }
+                                }}
+                              >
+                                {editingBedId === b.id ? 'Close' : '✏️ Edit Rent'}
+                              </button>
+                              <label style={{ fontSize: 10.5, color: '#1d4ed8', cursor: 'pointer' }}>
+                                + Bed Photo
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  style={{ display: 'none' }}
+                                  onChange={(e) => uploadMultipleFiles(e.target.files, async (urls) => {
+                                    const existing = (b.photoUrls || '').split(',').map((s) => s.trim()).filter(Boolean);
+                                    await roomBedAPI.updateBedMediaItems(b.id, { photoUrl: b.photoUrl || urls[0], photoUrls: [...existing, ...urls].join(', ') });
+                                    loadProperties();
+                                  })}
+                                />
+                              </label>
+                            </div>
                           </div>
                         </div>
+                        {editingBedId === b.id && (
+                          <div style={{ marginTop: 8, padding: 10, background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                            <input
+                              type="number"
+                              min="1"
+                              placeholder="New Monthly Rent ₹"
+                              value={bedPriceForm.monthlyRent}
+                              onChange={(e) => setBedPriceForm({ ...bedPriceForm, monthlyRent: e.target.value })}
+                              style={{ ...uiStyles.input, width: 140, marginBottom: 0 }}
+                            />
+                            <input
+                              type="number"
+                              min="0"
+                              placeholder="Deposit ₹"
+                              value={bedPriceForm.depositAmount}
+                              onChange={(e) => setBedPriceForm({ ...bedPriceForm, depositAmount: e.target.value })}
+                              style={{ ...uiStyles.input, width: 120, marginBottom: 0 }}
+                            />
+                            <label style={{ fontSize: 11.5, color: '#334155', display: 'flex', alignItems: 'center', gap: 4 }}>
+                              <input
+                                type="checkbox"
+                                checked={bedPriceForm.updateActiveLease}
+                                onChange={(e) => setBedPriceForm({ ...bedPriceForm, updateActiveLease: e.target.checked })}
+                              />
+                              Also update active tenant lease
+                            </label>
+                            <button type="button" style={uiStyles.btnSuccess} onClick={() => saveBedPricing(b.id)}>Save Rent</button>
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -691,75 +802,256 @@ const LandlordDashboard = () => {
       )}
 
       {/* TAB 3: BOOKINGS & MOVE-IN/OUT */}
-      {tab === 'bookings' && (
-        <div style={{ ...uiStyles.card, marginTop: 18 }}>
-          <h3 style={{ marginTop: 0 }}>Property Bookings & Move-In / Move-Out</h3>
-          {bookings.length === 0 && <p style={{ color: '#64748b' }}>No bookings on your properties yet.</p>}
-          {bookings.map((b) => (
-            <div key={b.id} style={{ padding: 12, border: '1px solid #e2e8f0', borderRadius: 8, marginBottom: 10, display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-              <div>
-                <strong>#{b.id} {b.propertyName} (Bed {b.bedNumber})</strong> — Tenant: {b.tenantName}
-                <div style={{ fontSize: 12.5, color: '#64748b' }}>
-                  Rent: ₹{b.monthlyRent}/mo • Status: <span style={statusStyle(b.status)}>{b.status}</span>{' '}
-                  {b.depositPaid && <span style={{ ...uiStyles.badge, background: '#dcfce7', color: '#166534' }}>✓ Deposit Paid</span>}
-                </div>
-              </div>
-              <div style={{ display: 'flex', gap: 8 }}>
-                {(b.status === 'CONFIRMED') && (
+      {tab === 'bookings' && (() => {
+        const oneYearAgo = new Date();
+        oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
+        const moveInsLastYear = bookings.filter((b) => b.moveInDate && new Date(b.moveInDate) >= oneYearAgo);
+        const moveOutsLastYear = bookings.filter((b) => b.moveOutDate && new Date(b.moveOutDate) >= oneYearAgo);
+        const activeResidents = bookings.filter((b) => b.status === 'ACTIVE' || b.status === 'NOTICE');
+        const visibleBookings = bookings.filter((b) => {
+          if (bookingFilter === 'MOVE_IN_1Y') return b.moveInDate && new Date(b.moveInDate) >= oneYearAgo;
+          if (bookingFilter === 'MOVE_OUT_1Y') return b.moveOutDate && new Date(b.moveOutDate) >= oneYearAgo;
+          if (bookingFilter === 'ACTIVE') return b.status === 'ACTIVE' || b.status === 'NOTICE';
+          return true;
+        });
+        return (
+          <div style={{ ...uiStyles.card, marginTop: 18 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
+              <h3 style={{ margin: 0 }}>Property Bookings &amp; 1-Year Move-In / Move-Out Tracker</h3>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {[
+                  { id: 'ALL', label: `All (${bookings.length})` },
+                  { id: 'MOVE_IN_1Y', label: `📥 Moved In 1 Yr (${moveInsLastYear.length})` },
+                  { id: 'MOVE_OUT_1Y', label: `📤 Moved Out 1 Yr (${moveOutsLastYear.length})` },
+                  { id: 'ACTIVE', label: `🏠 Currently Staying (${activeResidents.length})` },
+                ].map((f) => (
                   <button
-                    style={uiStyles.btnSuccess}
-                    onClick={() => bookingAPI.moveIn(b.id)
-                      .then(() => { setMsg('✅ Move-in completed & Lease created!'); loadBookings(); loadProperties(); })
-                      .catch((err) => setMsg('❌ ' + (err.response?.data?.message || 'Move-in failed')))}
+                    key={f.id}
+                    type="button"
+                    style={bookingFilter === f.id ? uiStyles.btnPrimary : uiStyles.btnSecondary}
+                    onClick={() => setBookingFilter(f.id)}
                   >
-                    Complete Move-In
+                    {f.label}
                   </button>
-                )}
-                {(b.status === 'ACTIVE' || b.status === 'NOTICE') && (
-                  <button
-                    style={uiStyles.btnDanger}
-                    onClick={() => bookingAPI.moveOut(b.id)
-                      .then(() => { setMsg('✅ Move-out completed & Bed freed!'); loadBookings(); loadProperties(); })
-                      .catch((err) => setMsg('❌ ' + (err.response?.data?.message || 'Move-out failed')))}
-                  >
-                    Complete Move-Out
-                  </button>
-                )}
+                ))}
               </div>
             </div>
-          ))}
-        </div>
-      )}
 
-      {/* TAB 4: RENT RECORDS */}
-      {tab === 'rent' && (
-        <div style={{ marginTop: 18 }}>
-          <div style={uiStyles.card}>
-            <h3 style={{ marginTop: 0 }}>Generate Monthly Rent Invoice</h3>
-            <form onSubmit={generateInvoice} style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <select required value={invoiceForm.leaseId} onChange={(e) => setInvoiceForm({ ...invoiceForm, leaseId: e.target.value })} style={{ ...uiStyles.input, flex: 1, minWidth: 220, marginBottom: 0 }}>
-                <option value="">Select Active Lease...</option>
-                {leases.map((l) => <option key={l.id} value={l.id}>Lease #{l.id} - {l.tenantName} ({l.propertyName} {l.bedNumber})</option>)}
-              </select>
-              <input required placeholder="Month (e.g. December 2026)" value={invoiceForm.billingMonth} onChange={(e) => setInvoiceForm({ ...invoiceForm, billingMonth: e.target.value })} style={{ ...uiStyles.input, width: 190, marginBottom: 0 }} />
-              <input type="date" required value={invoiceForm.dueDate} onChange={(e) => setInvoiceForm({ ...invoiceForm, dueDate: e.target.value })} style={{ ...uiStyles.input, width: 160, marginBottom: 0 }} />
-              <button type="submit" style={{ ...uiStyles.btnPrimary, background: '#7c3aed' }}>Generate Invoice</button>
-            </form>
-          </div>
+            <div className="rm-stagger" style={{ ...uiStyles.statGrid, marginBottom: 14 }}>
+              <div className="rm-stat-card" style={{ ...uiStyles.card, textAlign: 'center', marginBottom: 0, borderTop: '4px solid #16a34a' }}>
+                <div style={{ fontSize: 12, color: '#64748b' }}>Move-Ins (Last 12 Months)</div>
+                <div style={{ fontSize: 22, fontWeight: 800, color: '#16a34a' }}>{moveInsLastYear.length}</div>
+              </div>
+              <div className="rm-stat-card" style={{ ...uiStyles.card, textAlign: 'center', marginBottom: 0, borderTop: '4px solid #dc2626' }}>
+                <div style={{ fontSize: 12, color: '#64748b' }}>Move-Outs (Last 12 Months)</div>
+                <div style={{ fontSize: 22, fontWeight: 800, color: '#dc2626' }}>{moveOutsLastYear.length}</div>
+              </div>
+              <div className="rm-stat-card" style={{ ...uiStyles.card, textAlign: 'center', marginBottom: 0, borderTop: '4px solid #2563eb' }}>
+                <div style={{ fontSize: 12, color: '#64748b' }}>Currently Active Stays</div>
+                <div style={{ fontSize: 22, fontWeight: 800, color: '#2563eb' }}>{activeResidents.length}</div>
+              </div>
+            </div>
 
-          <div style={uiStyles.card}>
-            <h3 style={{ marginTop: 0 }}>Tenant-Wise Rent Ledger</h3>
-            {payments.length === 0 && <p style={{ color: '#64748b' }}>No rent records yet.</p>}
-            {payments.map((p) => (
-              <div key={p.id} style={{ padding: 12, borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-                <div className="rm-wrap-anywhere" style={{ flex: '1 1 220px' }}>
-                  <strong>{p.tenantName}</strong> — {p.propertyName} ({p.bedNumber}) • {p.billingMonth}
-                  <div style={{ fontSize: 12.5, color: '#475569' }}>Due: ₹{p.amountDue} | Paid: ₹{p.amountPaid} | Pending: ₹{p.pendingAmount}</div>
+            {visibleBookings.length === 0 && <p style={{ color: '#64748b' }}>No bookings match this filter yet.</p>}
+            {visibleBookings.map((b) => (
+              <div key={b.id} style={{ padding: 12, border: '1px solid #e2e8f0', borderRadius: 8, marginBottom: 10, display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+                <div>
+                  <strong>#{b.id} {b.propertyName} (Bed {b.bedNumber})</strong> — Tenant: {b.tenantName}
+                  <div style={{ fontSize: 12.5, color: '#64748b' }}>
+                    Rent: ₹{b.monthlyRent}/mo • Status: <span style={statusStyle(b.status)}>{b.status}</span>{' '}
+                    {b.depositPaid && <span style={{ ...uiStyles.badge, background: '#dcfce7', color: '#166534' }}>✓ Deposit Paid</span>}
+                  </div>
+                  <div style={{ fontSize: 11.5, color: '#475569', marginTop: 3 }}>
+                    Move-In: <strong>{b.moveInDate ? new Date(b.moveInDate).toLocaleDateString('en-IN') : 'Pending'}</strong>
+                    {' '}• Move-Out: <strong>{b.moveOutDate ? new Date(b.moveOutDate).toLocaleDateString('en-IN') : 'Active / Not vacated'}</strong>
+                  </div>
                 </div>
-                <span style={statusStyle(p.status)}>{p.status}</span>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  {(b.status === 'CONFIRMED') && (
+                    <button
+                      style={uiStyles.btnSuccess}
+                      onClick={() => bookingAPI.moveIn(b.id)
+                        .then(() => { setMsg('✅ Move-in completed & Lease created!'); loadBookings(); loadProperties(); })
+                        .catch((err) => setMsg('❌ ' + (err.response?.data?.message || 'Move-in failed')))}
+                    >
+                      Complete Move-In
+                    </button>
+                  )}
+                  {(b.status === 'ACTIVE' || b.status === 'NOTICE') && (
+                    <button
+                      style={uiStyles.btnDanger}
+                      onClick={() => bookingAPI.moveOut(b.id)
+                        .then(() => { setMsg('✅ Move-out completed & Bed freed!'); loadBookings(); loadProperties(); })
+                        .catch((err) => setMsg('❌ ' + (err.response?.data?.message || 'Move-out failed')))}
+                    >
+                      Complete Move-Out
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
+        );
+      })()}
+
+      {/* TAB 4: RENT RECORDS */}
+      {tab === 'rent' && (() => {
+        const paidRows = payments.filter((p) => p.status === 'PAID');
+        const unpaidRows = payments.filter((p) => p.status !== 'PAID');
+        const critical3MoRows = unpaidRows.filter((p) => (p.leaseUnpaidCount || 0) >= 3);
+        const totalCollected = payments.reduce((sum, p) => sum + Number(p.amountPaid || 0), 0);
+        const totalPending = payments.reduce((sum, p) => sum + Number(p.pendingAmount || 0), 0);
+        const activeLeasesList = leases.filter((l) => l.status === 'ACTIVE' || l.status === 'NOTICE_PERIOD');
+        const visiblePayments = payments.filter((p) => {
+          if (rentFilter === 'PAID') return p.status === 'PAID';
+          if (rentFilter === 'UNPAID') return p.status !== 'PAID';
+          if (rentFilter === 'CRITICAL_3M') return p.status !== 'PAID' && (p.leaseUnpaidCount || 0) >= 3;
+          return true;
+        });
+
+        return (
+          <div style={{ marginTop: 18 }}>
+            <div className="rm-stagger" style={{ ...uiStyles.statGrid, marginBottom: 14 }}>
+              <div className="rm-stat-card" style={{ ...uiStyles.card, textAlign: 'center', marginBottom: 0, borderTop: '4px solid #16a34a' }}>
+                <div style={{ fontSize: 12, color: '#64748b' }}>Paid Invoices</div>
+                <div style={{ fontSize: 21, fontWeight: 800, color: '#16a34a' }}>{paidRows.length} (₹{totalCollected.toLocaleString('en-IN')})</div>
+              </div>
+              <div className="rm-stat-card" style={{ ...uiStyles.card, textAlign: 'center', marginBottom: 0, borderTop: '4px solid #d97706' }}>
+                <div style={{ fontSize: 12, color: '#64748b' }}>Unpaid Invoices</div>
+                <div style={{ fontSize: 21, fontWeight: 800, color: '#d97706' }}>{unpaidRows.length} (₹{totalPending.toLocaleString('en-IN')})</div>
+              </div>
+              <div className="rm-stat-card" style={{ ...uiStyles.card, textAlign: 'center', marginBottom: 0, borderTop: '4px solid #dc2626' }}>
+                <div style={{ fontSize: 12, color: '#64748b' }}>🚨 3+ Months Unpaid Alerts</div>
+                <div style={{ fontSize: 21, fontWeight: 800, color: '#dc2626' }}>{critical3MoRows.length}</div>
+              </div>
+            </div>
+
+            {critical3MoRows.length > 0 && (
+              <div style={{ background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: 10, padding: '10px 14px', marginBottom: 14, color: '#991b1b', fontSize: 13 }}>
+                <strong>🚨 High Alert — 3+ Months Unpaid Tenants:</strong>{' '}
+                {Array.from(new Set(critical3MoRows.map((p) => `${p.tenantName} (${p.propertyName} ${p.bedNumber}: ${p.leaseUnpaidCount} unpaid)`))).join(', ')}
+              </div>
+            )}
+
+            <div className="rm-grid-2" style={{ gap: 14 }}>
+              <div style={uiStyles.card}>
+                <h3 style={{ marginTop: 0 }}>⚡ Generate Invoices for ALL Active Tenants</h3>
+                <p style={{ fontSize: 12.5, color: '#64748b', marginTop: 0 }}>
+                  Automatically generates monthly rent bills for all {activeLeasesList.length} active lease(s) and notifies tenants (skips already-billed leases).
+                </p>
+                <form onSubmit={generateBulkInvoices} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <input
+                    required
+                    placeholder="Month (e.g. January 2027)"
+                    value={bulkInvoiceForm.billingMonth}
+                    onChange={(e) => setBulkInvoiceForm({ ...bulkInvoiceForm, billingMonth: e.target.value })}
+                    style={{ ...uiStyles.input, flex: 1, minWidth: 160, marginBottom: 0 }}
+                  />
+                  <input
+                    type="date"
+                    required
+                    value={bulkInvoiceForm.dueDate}
+                    onChange={(e) => setBulkInvoiceForm({ ...bulkInvoiceForm, dueDate: e.target.value })}
+                    style={{ ...uiStyles.input, width: 150, marginBottom: 0 }}
+                  />
+                  <button type="submit" style={uiStyles.btnSuccess} disabled={activeLeasesList.length === 0}>
+                    Generate All ({activeLeasesList.length})
+                  </button>
+                </form>
+              </div>
+
+              <div style={uiStyles.card}>
+                <h3 style={{ marginTop: 0 }}>Single Tenant Invoice</h3>
+                <form onSubmit={generateInvoice} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <select required value={invoiceForm.leaseId} onChange={(e) => setInvoiceForm({ ...invoiceForm, leaseId: e.target.value })} style={{ ...uiStyles.input, flex: 1, minWidth: 200, marginBottom: 0 }}>
+                    <option value="">Select Active Lease...</option>
+                    {leases.map((l) => <option key={l.id} value={l.id}>Lease #{l.id} - {l.tenantName} ({l.propertyName} {l.bedNumber})</option>)}
+                  </select>
+                  <input required placeholder="Month (e.g. December 2026)" value={invoiceForm.billingMonth} onChange={(e) => setInvoiceForm({ ...invoiceForm, billingMonth: e.target.value })} style={{ ...uiStyles.input, width: 170, marginBottom: 0 }} />
+                  <input type="date" required value={invoiceForm.dueDate} onChange={(e) => setInvoiceForm({ ...invoiceForm, dueDate: e.target.value })} style={{ ...uiStyles.input, width: 145, marginBottom: 0 }} />
+                  <button type="submit" style={{ ...uiStyles.btnPrimary, background: '#7c3aed' }}>Generate</button>
+                </form>
+              </div>
+            </div>
+
+            {activeLeasesList.length > 0 && (
+              <div style={uiStyles.card}>
+                <h3 style={{ marginTop: 0 }}>📈 Active Leases &amp; Annual Rent Revision</h3>
+                {activeLeasesList.map((l) => {
+                  const draft = leaseReviseMap[l.id] || {};
+                  return (
+                    <div key={l.id} style={{ padding: '10px 0', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                      <div>
+                        <strong>{l.tenantName}</strong> — {l.propertyName} ({l.bedNumber}) • Current Rent: <strong>₹{l.monthlyRent}/mo</strong>
+                      </div>
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                        <input
+                          type="number"
+                          min="1"
+                          placeholder={`New Rent (₹${l.monthlyRent})`}
+                          value={draft.monthlyRent || ''}
+                          onChange={(e) => setLeaseReviseMap((prev) => ({ ...prev, [l.id]: { ...draft, monthlyRent: e.target.value } }))}
+                          style={{ ...uiStyles.input, width: 145, marginBottom: 0 }}
+                        />
+                        <input
+                          placeholder="Reason (Annual hike)"
+                          value={draft.reason || ''}
+                          onChange={(e) => setLeaseReviseMap((prev) => ({ ...prev, [l.id]: { ...draft, reason: e.target.value } }))}
+                          style={{ ...uiStyles.input, width: 140, marginBottom: 0 }}
+                        />
+                        <button type="button" style={uiStyles.btnPrimary} onClick={() => reviseLeaseRent(l)}>
+                          Update Rent
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div style={uiStyles.card}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+                <h3 style={{ margin: 0 }}>Tenant-Wise Rent Ledger</h3>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {[
+                    { id: 'ALL', label: `All (${payments.length})` },
+                    { id: 'PAID', label: `Paid (${paidRows.length})` },
+                    { id: 'UNPAID', label: `Unpaid (${unpaidRows.length})` },
+                    { id: 'CRITICAL_3M', label: `🚨 3+ Mo Unpaid (${critical3MoRows.length})` },
+                  ].map((f) => (
+                    <button key={f.id} type="button" style={rentFilter === f.id ? uiStyles.btnPrimary : uiStyles.btnSecondary} onClick={() => setRentFilter(f.id)}>
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {visiblePayments.length === 0 && <p style={{ color: '#64748b' }}>No rent records in this filter.</p>}
+              {visiblePayments.map((p) => {
+                const pendingUtr = txHistory.find((tx) => tx.status === 'PENDING_VERIFICATION' && tx.purpose === 'RENT_PAYMENT' && Number(tx.referenceId) === Number(p.id));
+                return (
+                  <div key={p.id} style={{ padding: 12, borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                    <div className="rm-wrap-anywhere" style={{ flex: '1 1 220px' }}>
+                      <strong>{p.tenantName}</strong> — {p.propertyName} ({p.bedNumber}) • {p.billingMonth}
+                      <div style={{ fontSize: 12.5, color: '#475569' }}>
+                        Due: ₹{p.amountDue} | Paid: ₹{p.amountPaid} | Pending: ₹{p.pendingAmount} {p.dueDate ? `| Due Date: ${p.dueDate}` : ''}
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                      {p.status !== 'PAID' && (p.leaseUnpaidCount || 0) >= 3 && (
+                        <span style={{ ...uiStyles.badge, background: '#fee2e2', color: '#991b1b' }}>🚨 3+ Mo Unpaid ({p.leaseUnpaidCount})</span>
+                      )}
+                      {p.status !== 'PAID' && (p.overdueDays || 0) > 0 && (
+                        <span style={{ ...uiStyles.badge, background: '#ffedd5', color: '#9a3412' }}>⚠️ Overdue {p.overdueDays}d</span>
+                      )}
+                      {pendingUtr && (
+                        <span style={{ ...uiStyles.badge, background: '#fef9c3', color: '#854d0e' }}>⏳ UTR {pendingUtr.gatewayPaymentId} Verify Pending</span>
+                      )}
+                      <span style={statusStyle(p.status)}>{p.status}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
 
           <div style={uiStyles.card}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
@@ -838,7 +1130,8 @@ const LandlordDashboard = () => {
             ))}
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* TAB 5: MAINTENANCE & VISITS */}
       {tab === 'maintenance' && (
@@ -890,6 +1183,12 @@ const LandlordDashboard = () => {
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {tab === 'support' && (
+        <div style={{ marginTop: 18 }}>
+          <SupportChatPanel roleLabel="Landlord" />
         </div>
       )}
     </AppShell>

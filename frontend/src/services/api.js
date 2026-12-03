@@ -95,6 +95,7 @@ export const roomBedAPI = {
   createBed: (data) => api.post('/beds/create', data),
   updateRoomMediaItems: (roomId, data) => api.patch(`/rooms/${roomId}/media-items`, data),
   updateBedMediaItems: (bedId, data) => api.patch(`/beds/${bedId}/media-items`, data),
+  updateBedPricing: (bedId, data) => api.patch(`/beds/${bedId}/pricing`, data),
 };
 
 export const bookingAPI = {
@@ -113,10 +114,12 @@ export const financeAPI = {
   landlordLeases: () => api.get('/leases/landlord'),
   allLeases: () => api.get('/leases/all'),
   submitNotice: (leaseId, expectedMoveOutDate) => api.post(`/leases/${leaseId}/notice`, { expectedMoveOutDate }),
+  reviseLeaseRent: (leaseId, data) => api.patch(`/leases/${leaseId}/revise-rent`, data),
   myRent: () => api.get('/rent/my'),
   landlordRent: () => api.get('/rent/landlord'),
   allRent: () => api.get('/rent/all'),
   generateInvoice: (data) => api.post('/rent/generate', data),
+  generateBulkInvoices: (data) => api.post('/rent/generate-bulk', data),
   payRent: (paymentId, data) => api.post(`/rent/${paymentId}/pay`, data),
 };
 
@@ -177,6 +180,14 @@ export const adminAPI = {
   allAuditMedia: () => api.get('/admin/media/audit'),
   moderateAuditMedia: (mediaId, data) => api.patch(`/admin/media/audit/${mediaId}/moderate`, data),
   deleteAuditMedia: (mediaId, reason) => api.delete(`/admin/media/audit/${mediaId}`, { params: { reason } }),
+};
+
+export const supportAPI = {
+  myMessages: () => api.get('/support/my'),
+  sendMyMessage: (message) => api.post('/support/my', { message }),
+  threads: () => api.get('/support/threads'),
+  threadByUser: (userId) => api.get(`/support/threads/${userId}`),
+  replyToUser: (userId, message) => api.post(`/support/threads/${userId}`, { message }),
 };
 
 export default api;

@@ -7,6 +7,7 @@ import PaymentCheckoutModal from '../components/PaymentCheckoutModal';
 import PropertyMapCard from '../components/PropertyMapCard';
 import ComparePropertiesModal from '../components/ComparePropertiesModal';
 import { HyderabadSkyline, PropertyCoverStage, PropertySkeletonGrid } from '../components/HeritageMotifs';
+import SupportChatPanel from '../components/SupportChatPanel';
 import { printPaymentReceipt } from '../utils/receiptPrinter';
 
 const TenantDashboard = () => {
@@ -23,6 +24,7 @@ const TenantDashboard = () => {
     { key: 'rent', label: `💰 ${t('tabRent')}` },
     { key: 'tickets', label: `🔧 ${t('tabTickets')}` },
     { key: 'visits', label: `📅 ${t('tabVisits')}` },
+    { key: 'support', label: '💬 Admin Chat' },
   ];
 
   // Search & Property Passport + AI Search + Compare + Living Cost Estimator
@@ -1088,25 +1090,42 @@ const TenantDashboard = () => {
           <div style={uiStyles.card}>
             <h3 style={{ marginTop: 0 }}>💰 Rent Tracking & Payment Records</h3>
             {payments.length === 0 && <p style={{ color: '#64748b' }}>No rent invoices yet.</p>}
-            {payments.map((p) => (
-              <div key={p.id} style={{ padding: 14, border: '1px solid #e2e8f0', borderRadius: 10, marginBottom: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-                <div>
-                  <strong>{p.billingMonth} — {p.propertyName} ({p.bedNumber})</strong>
-                  <div style={{ fontSize: 13, color: '#475569' }}>
-                    Due: ₹{p.amountDue} • Paid: ₹{p.amountPaid} • Pending: <strong>₹{p.pendingAmount}</strong> • Due Date: {p.dueDate}
+            {payments.map((p) => {
+              const pendingUtrTx = txHistory.find((tx) => tx.status === 'PENDING_VERIFICATION' && tx.purpose === 'RENT_PAYMENT' && Number(tx.referenceId) === Number(p.id));
+              return (
+                <div key={p.id} style={{ padding: 14, border: '1px solid #e2e8f0', borderRadius: 10, marginBottom: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                  <div>
+                    <strong>{p.billingMonth} — {p.propertyName} ({p.bedNumber})</strong>
+                    <div style={{ fontSize: 13, color: '#475569' }}>
+                      Due: ₹{p.amountDue} • Paid: ₹{p.amountPaid} • Pending: <strong>₹{p.pendingAmount}</strong> • Due Date: {p.dueDate}
+                    </div>
+                    {pendingUtrTx && (
+                      <div style={{ fontSize: 11.5, color: '#854d0e', marginTop: 4 }}>
+                        ⏳ Your UPI UTR <strong>{pendingUtrTx.gatewayPaymentId}</strong> (₹{pendingUtrTx.amount}) was submitted and is waiting Landlord verification. Status turns PAID once verified.
+                      </div>
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    {p.status !== 'PAID' && (p.leaseUnpaidCount || 0) >= 3 && (
+                      <span style={{ ...uiStyles.badge, background: '#fee2e2', color: '#991b1b' }}>🚨 {p.leaseUnpaidCount} Months Unpaid</span>
+                    )}
+                    {p.status !== 'PAID' && (p.overdueDays || 0) > 0 && (
+                      <span style={{ ...uiStyles.badge, background: '#ffedd5', color: '#9a3412' }}>⚠️ Overdue {p.overdueDays}d</span>
+                    )}
+                    {pendingUtrTx && (
+                      <span style={{ ...uiStyles.badge, background: '#fef9c3', color: '#854d0e' }}>⏳ UTR Pending Verify</span>
+                    )}
+                    <span style={statusStyle(p.status)}>{p.status}</span>
+                    {p.status !== 'PAID' && (
+                      <>
+                        <input type="number" min="1" max={p.pendingAmount} placeholder={`₹1 – ₹${p.pendingAmount}`} title="Enter partial/sample amount (min ₹1) or full pending amount" value={payAmounts[p.id] || ''} onChange={(e) => setPayAmounts({ ...payAmounts, [p.id]: e.target.value })} style={{ ...uiStyles.input, width: 130, marginBottom: 0 }} />
+                        <button style={uiStyles.btnSuccess} onClick={() => openRentCheckout(p.id, p.pendingAmount)}>💳 Pay Now (UPI / Razorpay)</button>
+                      </>
+                    )}
                   </div>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={statusStyle(p.status)}>{p.status}</span>
-                  {p.status !== 'PAID' && (
-                    <>
-                      <input type="number" min="1" max={p.pendingAmount} placeholder={`₹1 – ₹${p.pendingAmount}`} title="Enter partial/sample amount (min ₹1) or full pending amount" value={payAmounts[p.id] || ''} onChange={(e) => setPayAmounts({ ...payAmounts, [p.id]: e.target.value })} style={{ ...uiStyles.input, width: 130, marginBottom: 0 }} />
-                      <button style={uiStyles.btnSuccess} onClick={() => openRentCheckout(p.id, p.pendingAmount)}>💳 Pay Now (UPI / Razorpay)</button>
-                    </>
-                  )}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <div style={uiStyles.card}>
@@ -1253,6 +1272,12 @@ const TenantDashboard = () => {
               ))}
             </div>
           </div>
+        </div>
+      )}
+
+      {tab === 'support' && (
+        <div style={{ marginTop: 14 }}>
+          <SupportChatPanel roleLabel="Tenant" />
         </div>
       )}
 

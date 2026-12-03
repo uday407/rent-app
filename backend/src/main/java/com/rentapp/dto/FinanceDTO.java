@@ -62,6 +62,23 @@ public class FinanceDTO {
     }
 
     @Data
+    public static class GenerateBulkRentRequest {
+        @NotBlank(message = "Billing month is required")
+        private String billingMonth;
+        @NotBlank(message = "Due date (YYYY-MM-DD) is required")
+        private String dueDate;
+    }
+
+    @Data
+    public static class ReviseLeaseRentRequest {
+        @NotNull(message = "Monthly rent is required")
+        @DecimalMin("500.0")
+        private BigDecimal monthlyRent;
+        @DecimalMin("0.0")
+        private BigDecimal depositAmount;
+    }
+
+    @Data
     public static class RentPaymentResponse {
         private Long id;
         private Long leaseId;
@@ -79,5 +96,7 @@ public class FinanceDTO {
         private String paymentMethod;
         private String transactionId;
         private String notes;
+        private long overdueDays;
+        private long leaseUnpaidCount;
     }
 }

@@ -10,6 +10,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequiredArgsConstructor
@@ -68,6 +69,23 @@ public class FinanceController {
             @Valid @RequestBody FinanceDTO.GenerateRentRequest request,
             Authentication auth) {
         return ResponseEntity.ok(financeService.generateRentInvoice(request, auth.getName()));
+    }
+
+    @PostMapping("/api/rent/generate-bulk")
+    @PreAuthorize("hasAnyRole('LANDLORD', 'ADMIN')")
+    public ResponseEntity<Map<String, Object>> generateBulkInvoices(
+            @Valid @RequestBody FinanceDTO.GenerateBulkRentRequest request,
+            Authentication auth) {
+        return ResponseEntity.ok(financeService.generateBulkRentInvoices(request, auth.getName()));
+    }
+
+    @PatchMapping("/api/leases/{leaseId}/revise-rent")
+    @PreAuthorize("hasAnyRole('LANDLORD', 'ADMIN')")
+    public ResponseEntity<FinanceDTO.LeaseResponse> reviseLeaseRent(
+            @PathVariable Long leaseId,
+            @Valid @RequestBody FinanceDTO.ReviseLeaseRentRequest request,
+            Authentication auth) {
+        return ResponseEntity.ok(financeService.reviseLeaseRent(leaseId, request, auth.getName()));
     }
 
     @PostMapping("/api/rent/{paymentId}/pay")

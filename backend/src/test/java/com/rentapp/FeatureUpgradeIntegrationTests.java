@@ -271,8 +271,9 @@ class FeatureUpgradeIntegrationTests {
                         .header("Authorization", "Bearer " + tenantToken))
                 .andExpect(status().isOk())
                 .andReturn();
-        long rentPaymentId = objectMapper.readTree(leasesRes.getResponse().getContentAsString())
-                .get(0).get("payments").get(0).get("id").asLong();
+        JsonNode leaseNode = objectMapper.readTree(leasesRes.getResponse().getContentAsString()).get(0);
+        long leaseId = leaseNode.get("id").asLong();
+        long rentPaymentId = leaseNode.get("payments").get(0).get("id").asLong();
 
         // 5a. Small ₹10 sample Direct UPI payment -> generates upi://pay link -> submit UTR -> Landlord approves -> Rent status PARTIAL
         MvcResult sampleOrderRes = mockMvc.perform(post("/api/payments/orders")
@@ -565,6 +566,62 @@ class FeatureUpgradeIntegrationTests {
                         .param("active", "true"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("APPROVED"));
+
+        // 4 New Features verification: Bed/Lease Rent Increase, Bulk Rent Invoices + Overdue/Unpaid tracking, Direct Support Chat
+        mockMvc.perform(patch("/api/beds/" + bedId + "/pricing")
+                        .header("Authorization", "Bearer " + landlordToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"monthlyRent\":11500,\"depositAmount\":22000,\"updateActiveLease\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.monthlyRent").value(11500));
+
+        mockMvc.perform(patch("/api/leases/" + leaseId + "/revise-rent")
+                        .header("Authorization", "Bearer " + landlordToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"monthlyRent\":12000,\"reason\":\"Annual revision\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.monthlyRent").value(12000));
+
+        mockMvc.perform(post("/api/rent/generate-bulk")
+                        .header("Authorization", "Bearer " + landlordToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"billingMonth\":\"February 2027\",\"dueDate\":\"2027-02-05\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.createdCount").value(1))
+                .andExpect(jsonPath("$.skippedCount").value(0));
+
+        mockMvc.perform(get("/api/rent/landlord")
+                        .header("Authorization", "Bearer " + landlordToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].billingMonth").value("February 2027"))
+                .andExpect(jsonPath("$[0].amountDue").value(12000))
+                .andExpect(jsonPath("$[0].leaseUnpaidCount").value(1));
+
+        // Direct 2-way Admin Support Chat (Tenant <-> Admin)
+        mockMvc.perform(post("/api/support/my")
+                        .header("Authorization", "Bearer " + tenantToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"Hello Admin, please check my February rent invoice\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.senderRole").value("TENANT"));
+
+        mockMvc.perform(get("/api/support/threads")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].userId").value(tenantId))
+                .andExpect(jsonPath("$[0].unreadCount").value(1));
+
+        mockMvc.perform(post("/api/support/threads/" + tenantId)
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"Hi! Verified your February invoice, everything looks good.\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.senderRole").value("ADMIN"));
+
+        mockMvc.perform(get("/api/support/my")
+                        .header("Authorization", "Bearer " + tenantToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
 
         // Property with booking/lease history cannot be hard deleted
         mockMvc.perform(delete("/api/properties/" + propId)
